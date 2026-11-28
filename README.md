@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Flávio Silva · Portfolio
 
-## Getting Started
+My personal portfolio: who I am, what I've built and how to reach me. In English and Portuguese.
 
-First, run the development server:
+**Live site → [fuzzyladuzzy.github.io/porfolio](https://fuzzyladuzzy.github.io/porfolio/)**
+
+[![Portfolio preview](public/og.png)](https://fuzzyladuzzy.github.io/porfolio/)
+
+I'm a Master's student in Software Engineering at the University of Minho (Braga, Portugal), open to junior roles and professional internships.
+
+## Featured projects
+
+| Project | What it is | Stack |
+| --- | --- | --- |
+| [**JobRadar**](https://github.com/FuzzyLaDuzzy/jobradar) | Open-source job finder for Portugal: searches 30+ job sites at once, scores each job against your profile, with an optional AI assistant. Runs on Windows, macOS, Linux and Android. | Python, FastAPI, Vue 3, SQLite, GitHub Actions |
+| [**dqvouch**](https://github.com/FuzzyLaDuzzy/dqvouch) | My MSc thesis tool: an LLM proposes data quality tests, deterministic validators and a person check them, then they run on PostgreSQL or ClickHouse. | Python, FastAPI, Vue 3, LLMs |
+
+## How this site is built
+
+- **Next.js 15** (App Router) as a static export, **React 19** and **TypeScript**
+- **Tailwind CSS 4** for styling, **Framer Motion** for animations
+- Deployed to **GitHub Pages** by GitHub Actions on every push to `main` ([workflow](.github/workflows/nextjs.yml))
+- All text and project data live in [`src/app/content.ts`](src/app/content.ts), so adding a project or a skill never touches the layout code
+- Link previews (Open Graph), structured data for search engines, and content that shows without JavaScript
+
+## Run it locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Contact
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- LinkedIn: [Flávio Silva](https://www.linkedin.com/in/flávio-alex-silva/)
+- GitHub: [@FuzzyLaDuzzy](https://github.com/FuzzyLaDuzzy)
+- CV: [cv.pdf](public/cv.pdf)
