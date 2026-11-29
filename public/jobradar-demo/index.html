@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobRadar · live demo</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="static/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="static/icon-192.png">
+  <meta name="theme-color" content="#1f6b55">
+  <link rel="stylesheet" href="static/style.css">
+  <style>
+    .demo-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; padding: 7px 16px;
+      font-size: 13px; line-height: 1.4; text-align: center; color: var(--text);
+      background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+    .demo-bar a { color: var(--accent); font-weight: 600; white-space: nowrap; }
+  </style>
+</head>
+<body>
+<!-- the gradients of Bliss's face (bliss-face in app.js), once for every copy of it -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="bliss-bg" cx="38%" cy="32%" r="80%"><stop offset="0" stop-color="#34a07d"/><stop offset="1" stop-color="#164a3c"/></radialGradient>
+    <linearGradient id="bliss-sweep" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#a6f3d4" stop-opacity="0"/><stop offset="1" stop-color="#a6f3d4" stop-opacity=".5"/></linearGradient>
+  </defs>
+</svg>
+<div class="demo-bar" role="note">
+  <span data-demo-en="🧪 Live demo: made-up jobs, pre-written AI answers. Nothing leaves this page."
+        data-demo-pt="🧪 Demonstração: vagas inventadas, respostas da IA pré-escritas. Nada sai desta página."></span>
+  <a href="https://github.com/FuzzyLaDuzzy/jobradar" data-demo-en="Get JobRadar →" data-demo-pt="Obter o JobRadar →"></a>
+</div>
+<div id="app" v-cloak>
+  <header class="top" :class="{ scanning: refreshing }">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2" opacity=".35"></circle>
+        <circle cx="16" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="2" opacity=".6"></circle>
+        <g class="sweep"><path d="M16 16 L27 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path></g>
+        <circle class="blip" cx="22" cy="20" r="2.2" fill="currentColor"></circle>
+      </svg>
+      <div>
+        <h1>JobRadar</h1>
+        <p>{{ t('Vagas na tua zona, filtradas e pontuadas para ti') }}</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn primary search-btn" :disabled="refreshing" @click="refresh">
+        <span v-if="refreshing" class="radar-spin" aria-hidden="true"></span>
+        {{ refreshing ? t('A procurar…') : t('Procurar vagas') }}
+      </button>
+      <!-- everything else, one tap away: a click anywhere (an item too) or Esc closes it -->
+      <div class="menu-wrap">
+        <button class="btn" @click.stop="menuOpen = !menuOpen" :aria-expanded="menuOpen" aria-haspopup="true">☰ {{ t('Menu') }}</button>
+        <transition name="menu">
+        <div class="menu" v-if="menuOpen">
+          <button @click="openMarket">📊 {{ t('Mercado') }}</button>
+          <button @click="openProfile()">👤 {{ t('Perfil') }}</button>
+          <button @click="openAddJob">{{ t('+ Adicionar vaga por link') }}</button>
+          <button @click="openPages">👁 {{ t('Páginas vigiadas') }}</button>
+          <a href="/api/export.csv" :title="t('As tuas candidaturas, guardadas, descartadas e notas, numa folha para o Excel')">{{ t('⬇ Exportar CSV') }}</a>
+          <hr>
+          <button @click="changeLanguage(lang === 'pt' ? 'en' : 'pt')">🌐 {{ lang === 'pt' ? 'English' : 'Português' }}</button>
+          <button @click="switchTheme(darkNow ? 'light' : 'dark', $event)">{{ darkNow ? '☀ ' + t('Tema claro') : '☾ ' + t('Tema escuro') }}</button>
+          <button @click="openSettings">⚙ {{ t('Definições') }}</button>
+        </div>
+        </transition>
+      </div>
+    </div>
+  </header>
+
+  <div class="progress" v-if="progress" role="status" aria-live="polite">
+    <div class="progress-bar"><div :style="{ width: (progress.total ? 100 * progress.done / progress.total : 3) + '%' }"></div></div>
+    <span>{{ progress.total ? t('A ler as fontes: {done} de {total}', { done: progress.done, total: progress.total }) : t('A começar…') }}</span>
+    <span class="muted" v-if="progress.total && progress.waiting.length && progress.waiting.length <= 4">· {{ t('ainda a ler {names}', { names: progress.waiting.map(sourceName).join(', ') }) }}</span>
+  </div>
+
+  <!-- the sources in one line: the list, sorted, in its own window -->
+  <div class="sources-row">
+  <button class="sources-line" v-if="runs.length || scoringNow" @click="sourcesOpen = true">
+    <span v-if="scoringNow"><span class="spinner"></span> {{ t('A IA está a avaliar as vagas novas…') }}</span>
+    <span v-else-if="lastRefresh">{{ t('Atualizado {when}', { when: relative(lastRefresh) }) }}</span>
+    <span>· {{ t('{n} fontes', { n: runs.length }) }} · {{ t('{n} relevantes', { n: runTotals.kept }) }}<b v-if="runTotals.new" :key="runTotals.new" class="bump-in">{{ t(' · {n} novas', { n: runTotals.new }) }}</b></span>
+    <span class="failing" v-if="failingSources.size">· ⚠ {{ t('{n} com problemas', { n: failingSources.size }) }}</span>
+    <span aria-hidden="true">▸</span>
+  </button>
+  <!-- careers pages of companies without a job platform: their own window -->
+  <button class="sources-line" v-if="pages.length" @click="openPages">
+    <span>· {{ pages.length === 1 ? t('1 página vigiada') : t('{n} páginas vigiadas', { n: pages.length }) }}<b v-if="pagesChanged">{{ pagesChanged === 1 ? t(' · 1 mudou') : t(' · {n} mudaram', { n: pagesChanged }) }}</b></span>
+    <span aria-hidden="true">▸</span>
+  </button>
+  </div>
+
+  <nav class="tabs" ref="tabsNav" :class="{ stuck: scrolled }" :aria-label="t('Estado das vagas')">
+    <button v-for="tb in tabs" :key="tb.key" :class="{ active: tab === tb.key }" @click="tab = tb.key">
+      {{ tb.label }} <span class="count"><count-up :value="counts[tb.key]" :duration="600"></count-up></span>
+    </button>
+    <span class="tab-ink" aria-hidden="true" :style="ink"></span>
+  </nav>
+
+  <section class="toolbar">
+    <input class="search" type="search" v-model="query" :placeholder="t('Pesquisar título, empresa ou tecnologia…')">
+    <button class="btn" :class="{ on: activeFilters }" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen">
+      {{ t('Filtros') }}<template v-if="activeFilters"> · {{ activeFilters }}</template> <span aria-hidden="true">{{ filtersOpen ? '▴' : '▾' }}</span>
+    </button>
+    <transition name="drop">
+    <div class="filters" v-show="filtersOpen">
+    <select v-model="source" :aria-label="t('Fonte')">
+      <option value="">{{ t('Todas as fontes') }}</option>
+      <option v-for="s in sources" :key="s" :value="s">{{ sourceName(s) }}</option>
+    </select>
+    <select v-model="sort" :aria-label="t('Ordenar')">
+      <option value="score">{{ t('Melhor encaixe') }}</option>
+      <option value="date">{{ t('Mais recentes') }}</option>
+    </select>
+    <label class="range">
+      {{ t('Encaixe mín.') }}
+      <input type="range" min="0" max="90" step="5" v-model.number="minScore">
+      <b>{{ minScore }}</b>
+    </label>
+    <label class="range">
+      {{ t('Salário ≥') }}
+      <input type="number" class="money" min="0" step="100" v-model.number="minSalary" :placeholder="t('€/mês')"
+             :aria-label="t('Salário mínimo por mês')">
+    </label>
+    <label class="check"><input type="checkbox" v-model="showInactive"> {{ t('Mostrar indisponíveis') }}</label>
+    </div>
+    </transition>
+  </section>
+
+  <main>
+    <p v-if="error" class="alert">{{ error }}</p>
+
+    <!-- while the jobs load: grey cards with light running across them -->
+    <div v-if="loading" class="skeletons" aria-hidden="true">
+      <div v-for="n in 4" :key="n" class="skeleton" :style="{ '--i': n }"><i></i><span></span><span></span><span></span></div>
+    </div>
+    <div v-if="!loading && jobs.length === 0" class="empty">
+      <svg class="empty-radar" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="36"/><circle cx="60" cy="60" r="18"/>
+        <path class="beam" d="M60 60 L60 6 A54 54 0 0 1 106.8 33 Z"/>
+        <circle class="ping" cx="82" cy="40" r="4"/>
+      </svg>
+      <h2>{{ t('Ainda não há vagas') }}</h2>
+      <p>{{ t('Carrega em') }} <b>{{ t('Procurar vagas') }}</b> {{ t('para ler todas as fontes configuradas.') }}</p>
+    </div>
+    <section v-else-if="tab === 'cortadas'" class="cut">
+      <p class="muted small">{{ t('O que a última procura leu e os filtros cortaram, com o motivo. Se uma vaga te interessar, guarda-a.') }}</p>
+      <select v-model="cutReason" :aria-label="t('Motivo')">
+        <option value="">{{ t('Todos os motivos') }} ({{ cut.length }})</option>
+        <option v-for="r in cutReasons" :key="r.name" :value="r.name">{{ r.name }} ({{ r.count }})</option>
+      </select>
+      <p class="muted" v-if="!cutFiltered.length">{{ t('Nenhuma vaga cortada com estes filtros.') }}</p>
+      <div v-for="c in cutShown" :key="c.uid" class="cut-row">
+        <div class="cut-main">
+          <a :href="c.url" target="_blank" rel="noopener" class="title">{{ c.title }}</a>
+          <div class="meta">{{ c.company }} · {{ c.location || t('Localização por confirmar') }} · {{ sourceName(c.source) }}</div>
+        </div>
+        <span class="badge warn">{{ c.reason }}</span>
+        <button class="btn ghost" @click="keepCut(c)" :disabled="c.kept">{{ c.kept ? t('Guardada ✓') : t('＋ Guardar') }}</button>
+        <div class="cut-tip" v-if="c.kept && !c.tipDone && cutTip(c)">
+          <span>{{ cutTip(c).text }}</span>
+          <button v-for="w in cutTip(c).words" :key="w" class="btn" @click="adjustFilter(c, cutTip(c), w)">{{ cutTip(c).button(w) }}</button>
+        </div>
+      </div>
+      <button class="btn" v-if="cutFiltered.length > cutLimit" @click="cutLimit += 100">
+        {{ t('Mostrar mais ({n})', { n: cutFiltered.length - cutLimit }) }}
+      </button>
+    </section>
+    <div v-if="(tab === 'todas' || tab === 'nova') && triageJobs.length" class="triage-cta">
+      <span>{{ t('{n} vagas novas por decidir', { n: triageJobs.length }) }}</span>
+      <button class="btn primary" @click="openTriage">⚡ {{ t('Triagem rápida') }}</button>
+    </div>
+    <div v-if="tab === 'candidatei' && stats[0].value" class="stats">
+      <div v-for="(st, i) in stats" :key="st.label" class="stat" :style="{ '--i': i }"><b><count-up v-if="typeof st.value === 'number'" :value="st.value"></count-up><template v-else>{{ st.value }}</template></b><span>{{ st.label }}</span></div>
+    </div>
+    <div v-if="tab !== 'cortadas' && !loading && jobs.length && filtered.length === 0" class="empty">
+      <h2>{{ t('Nenhuma vaga com estes filtros') }}</h2>
+      <p>{{ t('Experimenta baixar o encaixe mínimo ou mudar de separador.') }}</p>
+    </div>
+
+    <transition :name="'swap-' + tabDir" mode="out-in">
+    <transition-group tag="div" name="card" class="cards" :key="tab" appear>
+    <article v-for="(j, index) in filtered" :key="j.uid" :id="'job-' + j.uid" class="card" :style="{ '--i': Math.min(index, 12) }"
+             :class="{ inactive: !j.active, done: inApplications(j), rejected: j.status === 'rejeitada', flash: j.flash, fresh: j.fresh }"
+             :data-leave="j.leaving">
+      <div class="score" :class="scoreClass(j.score)" :title="scoreTitle(j)" :style="{ '--offset': 100 - j.score }">
+        <svg viewBox="0 0 50 50" aria-hidden="true"><circle class="track" cx="25" cy="25" r="22"/><circle class="arc" cx="25" cy="25" r="22" pathLength="100"/></svg>
+        <span><count-up :value="j.score"></count-up></span>
+      </div>
+
+      <div class="body">
+        <div class="title-row">
+          <span class="company-logo" :title="j.company">
+            <img v-if="j.logo && !j.logoFailed" :src="j.logo" alt="" loading="lazy" referrerpolicy="no-referrer"
+                 @error="j.logoFailed = true">
+            <template v-else>{{ initials(j.company || j.title) }}</template>
+          </span>
+          <a :href="j.url" target="_blank" rel="noopener" class="title">{{ j.title }}</a>
+          <span v-if="isNew(j)" class="badge new">{{ t('Nova') }}</span>
+        </div>
+        <div class="meta">
+          <b>{{ j.company }}</b> · {{ j.location || t('Localização por confirmar') }} · {{ posted(j) }}
+        </div>
+        <div class="badges">
+          <span class="badge source" v-if="!sourceIsCompany(j)">{{ sourceName(j.source) }}</span>
+          <a v-for="o in j.also_on" :key="o.source + o.url" class="badge source" :href="o.url" target="_blank"
+             rel="noopener">{{ t('também em {source}', { source: sourceName(o.source) }) }} ↗</a>
+          <span class="badge" v-if="j.contract">{{ j.contract }}</span>
+          <span class="badge" v-if="j.experience && j.experience.toLowerCase() !== (j.contract || '').toLowerCase()">{{ j.experience }}</span>
+          <span class="badge" v-if="j.work_model">{{ workModel(j.work_model) }}</span>
+          <span class="badge pay" v-if="j.salary" :title="t('Salário indicado no anúncio')">💶 {{ j.salary.text }}</span>
+          <span class="badge applied" v-if="j.applied_at">{{ t('Candidatei-me a {date}', { date: shortDate(j.applied_at) }) }}</span>
+          <button class="badge warn nudge" v-if="waitingDays(j)" @click="followUp(j)" :disabled="j.followupBusy">
+            {{ t('Sem resposta há {n} dias: escrever follow-up', { n: waitingDays(j) }) }}
+          </button>
+          <span class="badge" v-if="j.flags.reposted" :title="t('A empresa voltou a publicar esta vaga: o estado e as notas passaram para aqui.')">{{ t('Republicada') }}</span>
+          <span class="badge warn" v-if="j.flags.years_required >= 2">{{ t('Pede {n}+ anos', { n: j.flags.years_required }) }}</span>
+          <span class="badge warn" v-if="!j.active">{{ t('Já não está publicada') }}</span>
+        </div>
+        <p class="reason" v-if="j.llm_reason">{{ j.llm_reason }}</p>
+        <p class="reason muted" v-else-if="j.reasons.length">{{ j.reasons.map((r) => t(r)).join(' · ') }}</p>
+
+        <details>
+          <summary>{{ t('Notas') }}<span class="note-peek muted" v-if="j.notes"> · {{ j.notes }}</span></summary>
+          <textarea v-model="j.notes" @change="saveNotes(j)" :aria-label="t('Notas')"
+                    :placeholder="t('Notas (ex.: enviei o CV a 30/10, contacto da recrutadora…)')"></textarea>
+        </details>
+        <details :open="j.descOpen" @toggle="j.descOpen = $event.target.open">
+          <summary>{{ t('Descrição') }}</summary>
+          <p class="desc" v-if="j.description">{{ j.description }}</p>
+          <p class="desc muted" v-else>{{ t('Sem descrição. Abre a vaga para ver os detalhes.') }}</p>
+          <div class="ai">
+            <div class="ai-actions">
+              <button class="btn" @click="generate(j, 'message', j.messageLanguage)" :disabled="j.messageBusy">
+                <span v-if="j.messageBusy" class="spinner"></span>
+                {{ j.messageBusy ? t('A escrever…') : (j.message ? t('↻ Outra versão da mensagem') : t('✉ Gerar mensagem de candidatura')) }}
+              </button>
+              <button class="btn" v-if="j.status === 'candidatei'" @click="followUp(j)" :disabled="j.followupBusy">
+                <span v-if="j.followupBusy" class="spinner"></span>
+                {{ j.followupBusy ? t('A escrever…') : (j.followup ? t('↻ Outro email de seguimento') : t('✉ Email de seguimento')) }}
+              </button>
+              <button class="btn" @click="generate(j, 'interview')" :disabled="j.interviewBusy">
+                <span v-if="j.interviewBusy" class="spinner"></span>
+                {{ j.interviewBusy ? t('A preparar…') : (j.interview ? t('↻ Preparar de novo') : t('🎯 Preparar entrevista')) }}
+              </button>
+              <button class="btn" @click="generate(j, 'cv')" :disabled="j.cvBusy">
+                <span v-if="j.cvBusy" class="spinner"></span>
+                {{ j.cvBusy ? t('A analisar…') : (j.cv ? t('↻ Analisar de novo') : t('🧩 Ajustar o CV')) }}
+              </button>
+              <button class="btn" @click="openBliss(j)">{{ t('💬 Perguntar ao Bliss sobre esta vaga') }}</button>
+              <button class="btn" @click="practiceJob(j)">{{ t('🎤 Entrevista de treino') }}</button>
+              <button class="btn" v-if="canFollow(j)" @click="findCompany(j.company)"
+                      :title="t('Procurar o site de carreiras da {company} e receber as vagas dela diretamente', { company: j.company })">{{ t('＋ Seguir empresa') }}</button>
+            </div>
+            <template v-for="kind in ['message', 'followup', 'interview', 'cv']" :key="kind">
+              <p class="alert" v-if="j[kind + 'Error']">{{ j[kind + 'Error'] }}</p>
+              <template v-if="j[kind]">
+                <textarea class="ai-text" v-model="j[kind]"
+                          :aria-label="kind === 'message' ? t('Rascunho da mensagem') : kind === 'followup' ? t('Email de seguimento') : kind === 'cv' ? t('Ajustes ao CV') : t('Preparação da entrevista')"></textarea>
+                <button class="btn" @click="copyText(j[kind])">{{ t('Copiar') }}</button>
+                <button class="btn" v-if="kind === 'message' || kind === 'followup'" :disabled="j[kind + 'Busy']"
+                        @click="generate(j, kind, otherLanguage(j[kind]))">
+                  {{ otherLanguage(j[kind]) === 'en' ? t('Reescrever em inglês') : t('Reescrever em português') }}
+                </button>
+              </template>
+            </template>
+          </div>
+        </details>
+      </div>
+
+      <div class="actions">
+        <a class="btn" :href="j.url" target="_blank" rel="noopener">{{ t('Abrir ↗') }}</a>
+        <button class="btn" v-if="j.status === 'nova'" @click="setStatus(j, 'guardada')">{{ t('★ Guardar') }}</button>
+        <!-- the system's own menu: on a phone it opens the phone's list -->
+        <select class="status" :class="j.status" :value="j.status" @change="setStatus(j, $event.target.value)" :aria-label="t('Estado')">
+          <option v-for="s in statuses" :key="s.key" :value="s.key">{{ s.label }}</option>
+        </select>
+      </div>
+    </article>
+    </transition-group>
+    </transition>
+  </main>
+
+  <footer class="credit muted small">
+    © 2026 Flávio Silva · <a href="https://github.com/FuzzyLaDuzzy/jobradar" target="_blank" rel="noopener">JobRadar</a> · {{ t('Licença MIT') }}
+  </footer>
+
+  <transition name="modal">
+  <div class="modal" v-if="settingsOpen" @click.self="settingsOpen = false">
+    <div class="sheet" role="dialog" :aria-label="t('Definições')">
+      <header>
+        <h2>{{ t('Definições') }}</h2>
+        <button class="btn icon" @click="settingsOpen = false" :aria-label="t('Fechar')">✕</button>
+      </header>
+      <div class="keys">
+        <span :class="keys.ITJOBS_API_KEY ? 'ok' : 'missing'">ITJobs: {{ keys.ITJOBS_API_KEY ? t('chave encontrada') : t('falta ITJOBS_API_KEY no .env') }}</span>
+        <span :class="keys.GEMINI_API_KEY || keys.ANTHROPIC_API_KEY ? 'ok' : 'missing'">{{ t('IA (avaliação e mensagens): {state}', { state: keys.GEMINI_API_KEY || keys.ANTHROPIC_API_KEY ? t('chave encontrada') : t('desligada (opcional, GEMINI_API_KEY ou ANTHROPIC_API_KEY)') }) }}</span>
+        <button class="btn" @click="openKeys()">🔑 {{ t('Chaves de API') }}</button>
+      </div>
+      <label class="ai-model">{{ t('Modelo de IA') }}
+        <select v-model="aiChoice" @change="saveAi" :disabled="savingAi || !ai.choices.length">
+          <optgroup :label="t('Gemini (Google, grátis)')">
+            <option v-for="c in ai.choices.filter((c) => c.provider === 'gemini')" :key="c.id" :value="c.id">
+              {{ c.label }}{{ c.default ? ' · ' + t('por omissão') : '' }}
+            </option>
+          </optgroup>
+          <optgroup :label="t('Claude (Anthropic, pago)')" v-if="ai.choices.some((c) => c.provider === 'anthropic')">
+            <option v-for="c in ai.choices.filter((c) => c.provider === 'anthropic')" :key="c.id" :value="c.id">{{ c.label }}</option>
+          </optgroup>
+        </select>
+      </label>
+      <p class="muted small">{{ t('Avalia as vagas novas e escreve as mensagens, os ajustes ao CV e a preparação da entrevista. Se um modelo maior estiver ocupado, as mensagens passam para o Gemini 3.5 Flash Lite.') }}</p>
+      <p class="muted small">{{ t('Edita a zona, o tipo de trabalho, as fontes e o teu perfil. Depois de guardar, carrega em') }} <b>{{ t('Procurar vagas') }}</b>.</p>
+      <textarea class="yaml" v-model="configText" spellcheck="false"></textarea>
+      <p class="alert" v-if="configError">{{ configError }}</p>
+      <footer>
+        <button class="btn" @click="settingsOpen = false">{{ t('Cancelar') }}</button>
+        <button class="btn primary" @click="saveConfig" :disabled="savingConfig">{{ t('Guardar') }}</button>
+      </footer>
+    </div>
+  </div>
+  </transition>
+
+  <transition name="modal">
+  <div class="modal" v-if="follow.open" @click.self="follow.open = false">
+    <div class="sheet form follow" role="dialog" :aria-label="t('Seguir {company}', { company: follow.company })">
+      <header>
+        <h2>＋ {{ t('Seguir {company}', { company: follow.company }) }}</h2>
+        <button type="button" class="btn icon" @click="follow.open = false" :aria-label="t('Fechar')">✕</button>
+      </header>
+      <p class="muted small">{{ t('Procuro o site de carreiras da empresa em 10 plataformas com API pública. Se a app o souber ler, passas a receber as vagas dela diretamente, com a descrição completa.') }}</p>
+      <p v-if="follow.busy"><span class="spinner"></span> {{ t('A procurar… (uns segundos)') }}</p>
+      <template v-else>
+        <p v-if="follow.followed">{{ t('Já segues esta empresa.') }}</p>
+        <p v-else-if="!follow.error && !follow.found.length">{{ t('Não encontrei a {company} em nenhuma das plataformas. As vagas dela continuam a chegar pelos sites de emprego.', { company: follow.company }) }}</p>
+        <ul class="found">
+          <li v-for="h in follow.found" :key="h.platform + h.slug">
+            <span><strong>{{ platformName(h.platform) }}</strong> · {{ t('{n} vagas', { n: h.jobs }) }}<template v-if="h.place"> · {{ t('menciona {place}', { place: h.place }) }}</template></span>
+            <button v-if="h.entry" type="button" class="btn primary" :disabled="follow.saving" @click="followCompany(h)">{{ t('Seguir') }}</button>
+            <span v-else class="muted small">{{ t('A app ainda não lê esta plataforma.') }}</span>
+          </li>
+        </ul>
+        <p class="alert" v-if="follow.error">{{ follow.error }}</p>
+      </template>
+    </div>
+  </div>
+  </transition>
+
+  <transition name="modal">
+  <div class="modal" v-if="sourcesOpen" @click.self="sourcesOpen = false">
+    <div class="sheet form" role="dialog" :aria-label="t('Fontes')">
+      <header>
+        <h2>{{ t('Fontes') }}</h2>
+        <button type="button" class="btn icon" @click="sourcesOpen = false" :aria-label="t('Fechar')">✕</button>
+      </header>
+      <p class="muted small">{{ t('O que cada fonte trouxe na última procura: relevantes são as que passaram os teus filtros.') }}</p>
+      <div class="health" v-if="health.length">
+        <b>⚠ {{ t('Fontes que parecem avariadas') }}</b>
+        <ul><li v-for="h in health" :key="h.source">{{ healthText(h) }}</li></ul>
+        <p class="muted small">{{ t('Se for normal (a fonte não tem vagas na tua zona), podes tirá-la das fontes no ⚙.') }}</p>
+      </div>
+      <ul class="source-list">
+        <li v-for="(r, i) in sourceGroups.top" :key="r.source" :class="[r.status, { broken: brokenSources.has(r.source) }]" :style="{ '--i': Math.min(i, 20) }">
+          <span class="dot"></span>
+          <strong>{{ sourceName(r.source) }}</strong>
+          <span v-if="r.status === 'ok'">{{ t('{kept} relevantes de {fetched}', { kept: r.kept, fetched: r.fetched }) }}<b v-if="r.new">{{ t(' · {n} novas', { n: r.new }) }}</b></span>
+          <span v-else class="msg" :title="r.message">{{ r.status === 'skipped' ? r.message : t('Erro: {error}', { error: r.message }) }}</span>
+        </li>
+      </ul>
+      <details v-if="sourceGroups.none.length">
+        <summary>{{ t('{n} sem vagas relevantes', { n: sourceGroups.none.length }) }}</summary>
+        <ul class="source-list">
+          <li v-for="r in sourceGroups.none" :key="r.source" :class="r.status">
+            <span class="dot"></span>
+            <strong>{{ sourceName(r.source) }}</strong>
+            <span>{{ t('{kept} relevantes de {fetched}', { kept: r.kept, fetched: r.fetched }) }}</span>
+          </li>
+        </ul>
+      </details>
+    </div>
+  </div>
+  </transition>
+
+  <transition name="modal">
+  <div class="modal" v-if="pagesOpen" @click.self="pagesOpen = false">
+    <div class="sheet form" role="dialog" :aria-label="t('Páginas vigiadas')">
+      <header>
+        <h2>{{ t('Páginas vigiadas') }}</h2>
+        <button type="button" class="btn icon" @click="pagesOpen = false" :aria-label="t('Fechar')">✕</button>
+      </header>
+      <p class="muted small">{{ t('Páginas de carreiras de empresas sem plataforma de vagas. Em cada procura, a app lê-as de novo e avisa quando aparece uma linha com as tuas palavras de área ou de nível.') }}</p>
+      <ul class="page-list" v-if="pages.length">
+        <li v-for="p in sortedPages" :key="p.url" :class="{ hot: p.relevant && p.changed_at && !p.error }">
+          <div class="page-head">
+            <a :href="p.url" target="_blank" rel="noopener"><strong>{{ p.name }}</strong></a>
+            <span class="muted small">{{ pageState(p) }}</span>
+            <button type="button" class="btn icon" @click="unwatchPage(p)" :aria-label="t('Deixar de vigiar')" :title="t('Deixar de vigiar')">✕</button>
+          </div>
+          <p class="muted small page-error" v-if="p.error">{{ p.error }}</p>
+          <ul class="page-lines" v-else-if="p.changed_at && p.added.length">
+            <li v-for="line in pageLines(p)" :key="line"><b v-if="p.hits.includes(line)">{{ line }}</b><template v-else>{{ line }}</template></li>
+          </ul>
+        </li>
+      </ul>
+      <p class="muted" v-else>{{ t('Ainda não vigias nenhuma página.') }}</p>
+      <form class="page-add" @submit.prevent="watchPage">
+        <input v-model.trim="pageForm.name" :placeholder="t('Empresa')" :aria-label="t('Empresa')" maxlength="80" required>
+        <input v-model.trim="pageForm.url" type="url" placeholder="https://…" :aria-label="t('Endereço da página')" maxlength="2000" required>
+        <button class="btn primary" :disabled="pageForm.busy">＋ {{ t('Vigiar página') }}</button>
+      </form>
+    </div>
+  </div>
+  </transition>
+
+  <transition name="modal">
+  <div class="modal" v-if="marketOpen" @click.self="marketOpen = false">
+    <div class="sheet form market" role="dialog" :aria-label="t('O que as vagas pedem')">
+      <header>
+        <h2>📊 {{ t('O que as vagas pedem') }}</h2>
+        <button type="button" class="btn icon" @click="marketOpen = false" :aria-label="t('Fechar')">✕</button>
+      </header>
+      <p class="muted small">{{ t('Competências mais pedidas nas {n} vagas relevantes e publicadas que a app encontrou, e as que o teu perfil já tem.', { n: market.jobs }) }}</p>
+      <label class="check"><input type="checkbox" v-model="marketMissingOnly"> {{ t('Só as que me faltam') }}</label>
+      <p class="muted" v-if="!market.skills.length">{{ t('Ainda não há vagas para contar. Carrega em Procurar vagas.') }}</p>
+      <ul class="bars">
+        <li v-for="(s, i) in market.skills.filter((s) => !marketMissingOnly || s.have === false)" :key="s.name" :style="{ '--i': Math.min(i, 24) }">
+          <span class="bar-name">{{ s.name }}</span>
+          <span class="bar"><span :style="{ width: (100 * s.jobs / market.skills[0].jobs) + '%' }" :class="{ have: s.have }"></span></span>
+          <span class="bar-count">{{ t('{n} vagas', { n: s.jobs }) }}</span>
+          <span class="badge" :class="s.have ? 'applied' : s.have === false ? 'warn' : ''">{{ s.have ? t('tens') : s.have === false ? t('falta') : t('idioma') }}</span>
+        </li>
+      </ul>
+      <p class="muted small">{{ t('Quando aprenderes uma, acrescenta-a no 👤 Perfil: passa a dar pontos nas vagas que a pedem.') }}</p>
+    </div>
+  </div>
+  </transition>
+
+  <!-- ⚡ triage: the new jobs one at a time, best first; keys or a swipe decide -->
+  <transition name="modal">
+  <div class="modal" v-if="triage.open" @click.self="closeTriage()">
+    <div class="sheet triage" role="dialog" :aria-label="t('Triagem')" tabindex="-1" ref="triage" @keydown="triageKey">
+      <header>
+        <h2>⚡ {{ t('Triagem') }}</h2>
+        <span class="muted small" v-if="triageJob">{{ t('{i} de {n}', { i: triage.index + 1, n: triage.queue.length }) }}</span>
+        <button type="button" class="btn icon" @click="closeTriage()" :aria-label="t('Fechar')">✕</button>
+      </header>
+      <div class="progress-bar"><div :style="{ width: (100 * triage.index / triage.queue.length) + '%' }"></div></div>
+      <!-- the next job shows at once, under the one flying out: a key always decides on the job in view -->
+      <div class="triage-stage">
+      <div class="triage-stack" v-if="triage.queue.length - triage.index > 1" aria-hidden="true">
+        <i></i><i v-if="triage.queue.length - triage.index > 2"></i>
+      </div>
+      <transition :name="'fly-' + triage.dir">
+        <article v-if="triageJob" :key="triageJob.uid" class="triage-card"
+                 :class="{ dragging: triage.startX !== null, 'to-right': triage.dx > 40, 'to-left': triage.dx < -40 }"
+                 :style="{ '--dx': triage.dx + 'px', '--rot': triage.dx / 25 + 'deg' }"
+                 @pointerdown="swipeStart" @pointermove="swipeMove" @pointerup="swipeEnd" @pointercancel="swipeEnd">
+          <span class="stamp keep" aria-hidden="true" :style="{ opacity: Math.min(1, Math.max(0, triage.dx / 90)) }">{{ t('★ Guardar') }}</span>
+          <span class="stamp drop" aria-hidden="true" :style="{ opacity: Math.min(1, Math.max(0, -triage.dx / 90)) }">{{ t('✕ Descartar') }}</span>
+          <div class="title-row">
+            <div class="score" :class="scoreClass(triageJob.score)" :title="scoreTitle(triageJob)" :style="{ '--offset': 100 - triageJob.score }">
+              <svg viewBox="0 0 50 50" aria-hidden="true"><circle class="track" cx="25" cy="25" r="22"/><circle class="arc" cx="25" cy="25" r="22" pathLength="100"/></svg>
+              <span><count-up :value="triageJob.score"></count-up></span>
+            </div>
+            <div>
+              <a :href="triageJob.url" target="_blank" rel="noopener" class="title">{{ triageJob.title }}</a>
+              <div class="meta"><b>{{ triageJob.company }}</b> · {{ triageJob.location || t('Localização por confirmar') }} · {{ posted(triageJob) }}</div>
+            </div>
+          </div>
+          <div class="badges">
+            <span class="badge source" v-if="!sourceIsCompany(triageJob)">{{ sourceName(triageJob.source) }}</span>
+            <span class="badge" v-if="triageJob.contract">{{ triageJob.contract }}</span>
+            <span class="badge" v-if="triageJob.experience && triageJob.experience.toLowerCase() !== (triageJob.contract || '').toLowerCase()">{{ triageJob.experience }}</span>
+            <span class="badge" v-if="triageJob.work_model">{{ workModel(triageJob.work_model) }}</span>
+            <span class="badge pay" v-if="triageJob.salary" :title="t('Salário indicado no anúncio')">💶 {{ triageJob.salary.text }}</span>
+            <span class="badge warn" v-if="triageJob.flags.years_required >= 2">{{ t('Pede {n}+ anos', { n: triageJob.flags.years_required }) }}</span>
+          </div>
+          <p class="reason" v-if="triageJob.llm_reason">{{ triageJob.llm_reason }}</p>
+          <p class="reason muted" v-else-if="triageJob.reasons.length">{{ triageJob.reasons.map((r) => t(r)).join(' · ') }}</p>
+          <p class="desc" v-if="triageJob.description">{{ triageJob.description }}</p>
+          <p class="desc muted" v-else>{{ t('Sem descrição. Abre a vaga para ver os detalhes.') }}</p>
+        </article>
+        <div v-else class="triage-done" key="done">
+          <h3>{{ t('Acabaste a triagem') }}</h3>
+          <p class="muted">{{ t('{saved} guardadas · {discarded} descartadas · {applied} candidaturas · {skipped} saltadas', triageTally) }}</p>
+          <button type="button" class="btn primary" @click="closeTriage('guardada')">{{ t('Ver as guardadas') }}</button>
+        </div>
+      </transition>
+      </div>
+      <footer class="triage-actions" v-if="triageJob">
+        <button type="button" class="btn" @click="decide('descartada')">{{ t('✕ Descartar') }} <kbd>←</kbd></button>
+        <button type="button" class="btn ghost" @click="decide(null)">{{ t('Saltar') }} <kbd>↓</kbd></button>
+        <button type="button" class="btn" @click="decide('candidatei')">{{ t('✓ Candidatei-me') }} <kbd>C</kbd></button>
+        <button type="button" class="btn primary" @click="decide('guardada')">{{ t('★ Guardar') }} <kbd>→</kbd></button>
+      </footer>
+      <p class="triage-hint muted small">
+        <button type="button" class="btn ghost" :disabled="!triage.history.length" @click="undoTriage">↶ {{ t('Desfazer') }} <kbd>Z</kbd></button>
+        <span v-if="triageJob">{{ t('No telemóvel, desliza a vaga: para a direita guarda, para a esquerda descarta.') }}</span>
+      </p>
+    </div>
+  </div>
+  </transition>
+
+  <transition name="modal">
+  <div class="modal" v-if="profileOpen" @click.self="closeProfile">
+    <form class="sheet form profile" role="dialog" :aria-label="t('O teu perfil')" @submit.prevent="saveProfile">
+      <header>
+        <h2>👤 {{ t('O teu perfil') }}</h2>
+        <button type="button" class="btn icon" @click="closeProfile" :aria-label="t('Fechar')">✕</button>
+      </header>
+      <p class="muted small">{{ t('É o que a pontuação, a mensagem de candidatura e a preparação da entrevista usam.') }}</p>
+
+      <label class="drop" :class="{ over: cvOver, off: !profileAi }" @dragover.prevent="cvOver = true"
+             @dragleave="cvOver = false" @drop.prevent="profileAi && readCv($event.dataTransfer.files[0])">
+        <input type="file" accept="application/pdf,.pdf" :disabled="!profileAi || readingCv"
+               @change="readCv($event.target.files[0]); $event.target.value = ''">
+        <strong v-if="readingCv"><span class="spinner"></span> {{ t('A ler o CV…') }}</strong>
+        <strong v-else>📄 {{ t('Arrasta o teu CV (PDF) para aqui ou clica para o escolher') }}</strong>
+        <span class="small">{{ profileAi ? t('O {ai} lê o CV e preenche os campos em baixo: revê-os antes de guardar. O CV é enviado ao {ai} e não fica guardado.', { ai: profileAi }) : t('Para ler o CV é precisa uma chave de IA (🔑 nas definições). Também podes preencher à mão.') }}</span>
+      </label>
+
+      <h3>{{ t('Quem és') }}</h3>
+      <label>{{ t('Nome') }}<input v-model="profile.name" maxlength="300"></label>
+      <label>{{ t('Contactos (para a assinatura das mensagens)') }}
+        <input v-model="profile.signature" maxlength="300" :placeholder="t('telefone · linkedin.com/in/… · github.com/…')"></label>
+
+      <h3>{{ t('O que sabes') }}</h3>
+      <div class="field"><span>{{ t('Competências') }}</span>
+        <chip-list v-model="profile.skills" :label="t('Competências')" :placeholder="t('Escreve e carrega em Enter')" :remove-label="t('Remover')"></chip-list></div>
+      <div class="field"><span>{{ t('Temas que te interessam (valem mais pontos)') }}</span>
+        <chip-list v-model="profile.focus" :label="t('Temas que te interessam (valem mais pontos)')" :placeholder="t('Escreve e carrega em Enter')" :remove-label="t('Remover')"></chip-list></div>
+      <div v-for="list in ['education', 'projects', 'experience']" :key="list" class="items">
+        <span class="items-title">{{ { education: t('Formação'), projects: t('Projetos'), experience: t('Experiência') }[list] }}</span>
+        <div v-for="(item, i) in profile[list]" :key="i" class="item">
+          <input v-model="profile[list][i]" maxlength="300" :ref="list + 'Item'"
+                 :aria-label="{ education: t('Formação'), projects: t('Projetos'), experience: t('Experiência') }[list]">
+          <button type="button" class="btn icon" @click="profile[list].splice(i, 1)" :aria-label="t('Remover') + ' ' + item">✕</button>
+        </div>
+        <button type="button" class="btn ghost" @click="addItem(list)">{{ t('+ acrescentar') }}</button>
+      </div>
+      <label>{{ t('Resumo (o que a IA lê para pontuar as vagas)') }}<textarea v-model="profile.summary" maxlength="5000"></textarea></label>
+      <label>{{ t('Mais factos (texto livre)') }}<textarea v-model="profile.facts" maxlength="5000"></textarea></label>
+
+      <h3>{{ t('O que procuras') }}</h3>
+      <div class="field"><span>{{ t('Posições (palavras que o título da vaga tem de ter)') }}</span>
+        <chip-list v-model="profile.positions" :label="t('Posições (palavras que o título da vaga tem de ter)')" :placeholder="t('Escreve e carrega em Enter')" :remove-label="t('Remover')"></chip-list></div>
+      <div class="field"><span>{{ t('Funções que procuras (ex.: Backend Engineer)') }}</span>
+        <chip-list v-model="profile.roles" :label="t('Funções que procuras (ex.: Backend Engineer)')" :placeholder="t('Escreve e carrega em Enter')" :remove-label="t('Remover')"></chip-list>
+        <small class="muted hint">{{ t('Títulos de vaga: dão mais pontos e entram mesmo sem as palavras de posição.') }}</small></div>
+      <div class="choice" role="group" :aria-label="t('Nível')">
+        <span class="small">{{ t('Nível') }}</span>
+        <button v-for="l in levels" :key="l.id" type="button" class="btn" :class="{ on: profile.levels.includes(l.id) }"
+                :aria-pressed="profile.levels.includes(l.id) ? 'true' : 'false'" @click="toggleLevel(l.id)">{{ t(l.name) }}</button>
+      </div>
+      <p class="muted small">{{ t('Escolhe um ou mais. Nenhum ou todos = qualquer nível.') }}</p>
+      <div class="field"><span>{{ t('Zona (a primeira é a principal)') }}</span>
+        <chip-list v-model="profile.locations" :label="t('Zona (a primeira é a principal)')" :placeholder="t('Escreve e carrega em Enter')" :remove-label="t('Remover')"></chip-list></div>
+      <label class="check"><input type="checkbox" v-model="profile.allow_remote"> {{ t('aceitar também vagas 100% remotas') }}</label>
+
+      <p class="alert" v-if="profileError">{{ profileError }}</p>
+      <footer>
+        <button type="button" class="btn" @click="closeProfile">{{ t('Cancelar') }}</button>
+        <button type="submit" class="btn primary" :disabled="savingProfile || readingCv">{{ t('Guardar perfil') }}</button>
+      </footer>
+    </form>
+  </div>
+  </transition>
+
+  <transition name="modal">
+  <div class="modal" v-if="addOpen" @click.self="addOpen = false">
+    <form class="sheet form" role="dialog" :aria-label="t('Adicionar vaga')" @submit.prevent="addJob">
+      <header>
+        <h2>{{ t('Adicionar vaga') }}</h2>
+        <button type="button" class="btn icon" @click="addOpen = false" :aria-label="t('Fechar')">✕</button>
+      </header>
+      <p class="muted small">{{ t('Para vagas que encontraste noutro sítio (LinkedIn, um amigo…). Fica nas Guardadas e acompanhas como as outras.') }}</p>
+      <p class="from-site" v-if="newJob.from">📌 {{ t('Vinda de {site}: confirma os campos e carrega em Adicionar.', { site: newJob.from }) }}</p>
+      <label>{{ t('Link da vaga') }}
+        <span class="link-row">
+          <input ref="newUrl" v-model="newJob.url" type="url" maxlength="2000" placeholder="https://…">
+          <button type="button" class="btn" @click="readLink" :disabled="!newJob.url || readingLink">
+            <span v-if="readingLink" class="spinner"></span>{{ readingLink ? t('A ler…') : t('Ler do link') }}
+          </button>
+        </span>
+      </label>
+      <p class="muted small" v-if="newJob.description">{{ t('Descrição lida do link ({n} caracteres).', { n: newJob.description.length }) }}</p>
+      <label>{{ t('Título *') }}<input ref="newTitle" v-model="newJob.title" required maxlength="200" :placeholder="t('ex.: Junior Backend Developer')"></label>
+      <label>{{ t('Empresa') }}<input v-model="newJob.company" maxlength="200"></label>
+      <label>{{ t('Localização') }}<input v-model="newJob.location" maxlength="200" :placeholder="t('ex.: Lisboa (híbrido)')"></label>
+      <label>{{ t('Notas') }}<textarea v-model="newJob.notes" maxlength="5000"></textarea></label>
+      <!-- 📌 the bookmark that sends a job from LinkedIn, Indeed or any site here (app.js, saveToJobRadar) -->
+      <details class="bookmarklet-help">
+        <summary>📌 {{ t('Guardar vagas do LinkedIn, Indeed ou de qualquer site com um clique') }}</summary>
+        <p class="muted small">{{ t('Arrasta este botão para a barra de favoritos do navegador. Depois, na página de uma vaga, carrega nele: a vaga abre aqui, preenchida, para confirmares.') }}</p>
+        <a class="btn bookmarklet" :href="bookmarklet" draggable="true"
+           @click.prevent="showToast(t('Arrasta o botão para a barra de favoritos: é lá que se usa.'))">📌 {{ t('Guardar no JobRadar') }}</a>
+        <p class="muted small">{{ t('Se selecionares texto na página antes de carregar, é ele que fica como descrição. Funciona com o JobRadar aberto.') }}</p>
+      </details>
+      <p class="alert" v-if="addError">{{ addError }}</p>
+      <footer>
+        <button type="button" class="btn" @click="addOpen = false">{{ t('Cancelar') }}</button>
+        <button type="submit" class="btn primary" :disabled="adding">{{ t('Adicionar') }}</button>
+      </footer>
+    </form>
+  </div>
+  </transition>
+
+  <transition name="modal">
+  <div class="modal" v-if="keysOpen" @click.self="closeKeys">
+    <form class="sheet form" role="dialog" :aria-label="firstRun ? t('Boas-vindas ao JobRadar') : t('Chaves de API')"
+          @submit.prevent="saveKeys">
+      <header>
+        <h2>{{ firstRun ? t('Boas-vindas ao JobRadar') : t('Chaves de API') }}</h2>
+        <button type="button" class="btn icon" @click="closeKeys" :aria-label="t('Fechar')">✕</button>
+      </header>
+      <template v-if="firstRun">
+        <div class="choice" role="group" aria-label="Língua / Language">
+          <span class="small">Língua / Language</span>
+          <button type="button" class="btn" :class="{ on: lang === 'pt' }" lang="pt" @click="changeLanguage('pt')">Português</button>
+          <button type="button" class="btn" :class="{ on: lang === 'en' }" lang="en" @click="changeLanguage('en')">English</button>
+        </div>
+        <div class="choice" role="group" :aria-label="t('Tema')">
+          <span class="small">{{ t('Tema') }}</span>
+          <button type="button" class="btn" :class="{ on: !darkNow }" @click="setTheme('light')">☀ {{ t('Claro') }}</button>
+          <button type="button" class="btn" :class="{ on: darkNow }" @click="setTheme('dark')">☾ {{ t('Escuro') }}</button>
+        </div>
+        <p class="muted small">{{ t('O JobRadar procura vagas na tua zona em vários sites. Algumas fontes e a IA precisam de uma chave de API: junta as que quiseres, todas são opcionais.') }}</p>
+      </template>
+      <p class="muted small">{{ t('As chaves ficam só no ficheiro .env deste computador e a app nunca as mostra.') }}</p>
+      <section v-for="g in keyGuides" :key="g.key" class="key-card">
+        <div class="key-head">
+          <strong>{{ g.name }}</strong>
+          <span class="badge" :class="keyStatus[g.key] ? 'applied' : 'warn'">{{ keyStatus[g.key] ? t('configurada') : t('em falta') }}</span>
+        </div>
+        <p class="small">{{ t(g.what) }}</p>
+        <ol class="small"><li v-for="step in g.steps" :key="step">{{ t(step) }}</li></ol>
+        <a class="btn" :href="g.url" target="_blank" rel="noopener">{{ t('Abrir {site} ↗', { site: g.site }) }}</a>
+        <label>{{ g.key }}
+          <input v-model="newKeys[g.key]" type="password" autocomplete="off" spellcheck="false" maxlength="300"
+                 :placeholder="keyStatus[g.key] ? t('Já configurada: cola outra para a substituir') : t('Cola aqui a chave')">
+        </label>
+      </section>
+      <p class="muted small" v-if="firstRun">{{ t('Depois, escolhe a tua zona, o tipo de trabalho e o teu perfil no ⚙.') }}</p>
+      <p class="alert" v-if="keysError">{{ keysError }}</p>
+      <footer>
+        <button type="button" class="btn" @click="closeKeys">{{ firstRun ? t('Agora não') : t('Cancelar') }}</button>
+        <button type="submit" class="btn primary" :disabled="savingKeys">{{ t('Guardar chaves') }}</button>
+      </footer>
+    </form>
+  </div>
+  </transition>
+
+  <!-- Bliss, the assistant: the button in the corner opens the chat beside the list (the whole screen on a phone) -->
+  <transition name="fab">
+  <button class="bliss-fab" v-if="!bliss.open && !anyModal" @click="openBliss()"
+          :aria-label="t('Falar com o Bliss')" :title="t('Falar com o Bliss')">
+    <bliss-face></bliss-face>
+  </button>
+  </transition>
+  <transition name="bliss-panel">
+  <aside class="bliss" v-if="bliss.open" :aria-label="t('Bliss, o assistente do JobRadar')">
+    <header>
+      <bliss-face class="bliss-face"></bliss-face>
+      <b>Bliss</b>
+      <span class="bliss-tools">
+        <!-- ⚡ what you ask for happens at once, with Undo; 🔊 each answer read aloud as it arrives -->
+        <button class="btn icon ghost bliss-toggle" @click="toggleBlissAuto" :aria-pressed="bliss.auto"
+                :title="bliss.auto ? t('⚡ Faz logo o que pedes (com Anular). Carrega para pedir confirmação.') : t('⚡ Pede confirmação antes de mudar. Carrega para fazer logo o que pedes.')">⚡</button>
+        <button v-if="blissVoice" class="btn icon ghost bliss-toggle" @click="toggleBlissRead" :aria-pressed="bliss.readAloud"
+                :title="bliss.readAloud ? t('🔊 Lê as respostas em voz alta. Carrega para parar.') : t('🔊 Ler as respostas em voz alta')">🔊</button>
+        <button class="btn icon ghost" @click="bliss.about = !bliss.about" :aria-pressed="bliss.about"
+                :title="t('Sobre o Bliss')">ⓘ</button>
+        <button class="btn icon ghost" @click="newBlissChat" :title="t('Nova conversa')">🗑</button>
+        <button class="btn icon ghost" @click="closeBliss" :title="t('Fechar')">✕</button>
+      </span>
+    </header>
+    <div class="bliss-about" v-if="bliss.about">
+      <p>{{ t('O Bliss foi criado por Flávio Silva, mestre em Engenharia Informática pela Universidade do Minho, que também fez o JobRadar.') }}</p>
+      <p>
+        <a href="https://github.com/FuzzyLaDuzzy" target="_blank" rel="noopener">GitHub</a> ·
+        <a href="https://fuzzyladuzzy.github.io/porfolio/" target="_blank" rel="noopener">{{ t('Portefólio') }}</a> ·
+        <a href="https://www.linkedin.com/in/fl%C3%A1vio-alex-silva" target="_blank" rel="noopener">LinkedIn</a>
+      </p>
+      <p class="muted small">{{ t('As respostas vêm da IA escolhida no ⚙, com um resumo dos teus dados (sem as notas nem os teus contactos). A conversa fica só neste aparelho.') }}</p>
+    </div>
+    <div class="bliss-focus" v-if="bliss.job">
+      <span>💬 {{ bliss.job.title }}</span>
+      <button class="btn icon ghost" @click="bliss.job = null" :title="t('Tirar esta vaga da conversa')">✕</button>
+    </div>
+    <!-- on opening, the last messages come in one after the other (--i); later ones come in alone -->
+    <transition-group name="bliss-msg" tag="div" class="bliss-log" ref="blissLog" aria-live="polite" appear>
+      <div v-for="(m, i) in bliss.messages" :key="i" class="bliss-msg" :class="['from-' + m.role, { error: m.error }]"
+           :style="{ '--i': bliss.opening ? Math.max(0, i - (bliss.messages.length - 8)) : 0 }">
+        <bliss-face v-if="m.role === 'bliss'" class="bliss-face" :talking="speaking === m"></bliss-face>
+        <div class="bliss-bubble">
+          <p class="bliss-write-title" v-if="m.write">✉ {{ writeName(m.write.kind) }} · {{ m.write.title }}</p>
+          <p v-if="m.writing" class="muted">{{ t('A escrever…') }}</p>
+          <p class="bliss-q-step" v-if="m.question">🎤 {{ t('Pergunta {step} de {total}', m.question) }}</p>
+          <p v-if="!m.writing && !m.card && !m.feedback">{{ blissText(m) }}</p>
+          <!-- 🎤 mock interview: the feedback on one answer -->
+          <div class="bliss-feedback" v-if="m.feedback">
+            <div class="score-dots" :aria-label="t('Nota {score} de 5', { score: m.feedback.score })">
+              <i v-for="n in 5" :key="n" :class="{ on: n <= m.feedback.score }" :style="{ '--n': n }"></i>
+              <b>{{ m.feedback.score }}/5</b>
+            </div>
+            <p v-if="m.feedback.good"><span class="fb-label good">{{ t('O que fizeste bem') }}</span> {{ m.feedback.good }}</p>
+            <p v-if="m.feedback.missing"><span class="fb-label">{{ t('O que faltou') }}</span> {{ m.feedback.missing }}</p>
+            <details v-if="m.feedback.better">
+              <summary>{{ t('Uma resposta mais forte') }}</summary>
+              <p class="better">{{ m.feedback.better }}</p>
+            </details>
+          </div>
+          <div class="bliss-practice-end" v-if="m.practiceEnd">
+            <span v-for="(s, k) in m.practiceEnd.scores" :key="k" class="badge" :style="{ '--n': k }"
+                  :class="s >= 4 ? 'applied' : s >= 3 ? '' : 'warn'">{{ k + 1 }} · {{ s }}/5</span>
+          </div>
+          <div class="bliss-write-buttons" v-if="m.write && !m.writing">
+            <button class="btn" v-if="!m.error" @click="copyText(m.text)">{{ t('Copiar') }}</button>
+            <button class="btn" @click="runWrite(m.write, m)">{{ t('Outra versão') }}</button>
+          </div>
+          <div class="bliss-jobs" v-if="m.jobs && m.jobs.length">
+            <button v-for="j in blissJobs(m)" :key="j.uid" class="bliss-job" @click="showJob(j)">
+              <b>{{ j.title }}</b>
+              <span class="muted small">{{ j.company }} · {{ j.location || t('Localização por confirmar') }} · {{ j.score }}</span>
+            </button>
+          </div>
+          <!-- an action of Bliss: Confirm, or done at once (⚡ Do it, when you asked for it) with Undo -->
+          <div class="bliss-action" v-if="m.action && m.actionState && m.actionState !== 'dismissed'"
+               :class="{ done: m.actionState === 'done', undone: m.actionState === 'undone' }">
+            <p>{{ actionSummary(m) }}</p>
+            <p v-if="m.failed && m.actionState === 'pending'" class="small error-text">{{ m.failed }}</p>
+            <div class="bliss-action-buttons" v-if="m.actionState === 'pending'">
+              <button class="btn primary" @click="confirmAction(m)" :disabled="m.actionBusy || refreshing">
+                <span v-if="m.actionBusy" class="spinner"></span>{{ ['write', 'message'].includes(m.action.type) ? t('Escrever') : t('Confirmar') }}
+              </button>
+              <button class="btn" @click="dismissAction(m)" :disabled="m.actionBusy">{{ t('Agora não') }}</button>
+            </div>
+            <div class="bliss-action-buttons" v-else-if="m.actionState === 'done'">
+              <span class="muted small">{{ t('✓ Feito') }}</span>
+              <button v-if="m.undo" class="btn" @click="undoAction(m)" :disabled="m.actionBusy">
+                <span v-if="m.actionBusy" class="spinner"></span>{{ t('↩ Anular') }}
+              </button>
+            </div>
+            <p v-else class="muted small">{{ t('↩ Anulado') }}</p>
+          </div>
+          <button v-if="m.role === 'bliss' && !m.error && !m.write && !m.card && blissVoice" class="bliss-say" @click="speak(m)"
+                  :title="speaking === m ? t('Parar') : t('Ouvir')" :aria-label="speaking === m ? t('Parar') : t('Ouvir')">
+            {{ speaking === m ? '⏹' : '🔊' }}
+            <span v-if="speaking === m" class="bliss-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          </button>
+          <div class="bliss-suggestions" v-if="m.greeting && showSuggestions(i)">
+            <button v-for="s in blissSuggestions" :key="s" class="btn" @click="sendBliss(s)" :disabled="bliss.busy">{{ s }}</button>
+          </div>
+        </div>
+      </div>
+      <div class="bliss-msg from-bliss" v-if="bliss.busy" key="typing">
+        <bliss-face class="bliss-face"></bliss-face>
+        <div class="bliss-bubble typing" :aria-label="t('O Bliss está a escrever…')"><span></span><span></span><span></span></div>
+      </div>
+    </transition-group>
+    <transition name="drop">
+    <div class="bliss-practice" v-if="practice">
+      <span>🎤 {{ t('Entrevista de treino') }} · <template v-if="!practice.questions.length">{{ t('a preparar as perguntas…') }}</template><template v-else>{{ t('pergunta {i} de {n}', { i: Math.min(practice.index + 1, practice.questions.length), n: practice.questions.length }) }}</template></span>
+      <button type="button" class="btn ghost" @click="stopPractice(true)">{{ t('Terminar') }}</button>
+    </div>
+    </transition>
+    <form class="bliss-input" @submit.prevent="sendBliss(bliss.draft)">
+      <button type="button" class="btn icon mic" v-if="canListen" :class="{ on: listening }" @click="toggleListening"
+              :aria-pressed="listening" :title="listening ? t('Parar de ouvir') : t('Falar em vez de escrever')"
+              :aria-label="listening ? t('Parar de ouvir') : t('Falar em vez de escrever')">🎤</button>
+      <textarea v-model="bliss.draft" rows="2" maxlength="4000" :placeholder="practice ? t('Escreve a tua resposta…') : t('Escreve ao Bliss…')"
+                :aria-label="t('Mensagem para o Bliss')" @keydown.enter.exact.prevent="sendBliss(bliss.draft)"></textarea>
+      <button class="btn primary" :disabled="bliss.busy || !bliss.draft.trim()">{{ t('Enviar') }}</button>
+    </form>
+  </aside>
+  </transition>
+
+  <transition name="toast" mode="out-in">
+    <div class="toast" v-if="toast" :key="toast" role="status">{{ toast }}<i class="toast-life" aria-hidden="true"></i></div>
+  </transition>
+</div>
+<script src="static/vue.global.prod.js"></script>
+<script src="demo/fixtures.js"></script>
+<script src="demo/demo.js"></script>
+<script src="static/app.js"></script>
+</body>
+</html>

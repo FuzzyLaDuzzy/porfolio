@@ -1,0 +1,1 @@
+Made by demo/build.py in github.com/FuzzyLaDuzzy/jobradar: build it again there, don't edit it here.

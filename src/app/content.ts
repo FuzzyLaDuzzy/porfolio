@@ -15,6 +15,8 @@ export const links = {
   cv: asset("/cv.pdf"),
   jobradar: "https://github.com/FuzzyLaDuzzy/jobradar",
   jobradarInstall: "https://github.com/FuzzyLaDuzzy/jobradar/releases/latest",
+  // JobRadar itself, running in the browser with made-up jobs (built from the jobradar repo: demo/build.py)
+  jobradarDemo: asset("/jobradar-demo/index.html"),
   dqvouch: "https://github.com/FuzzyLaDuzzy/dqvouch",
 };
 
@@ -52,6 +54,7 @@ export const text = {
     },
     projectsTitle: "Projects",
     seeCode: "See code",
+    tryDemo: "Try it live",
     install: "Install",
     inProgress: "In progress",
     moreProjects: "More university projects",
@@ -166,6 +169,7 @@ export const text = {
     },
     projectsTitle: "Projetos",
     seeCode: "Ver código",
+    tryDemo: "Experimentar",
     install: "Instalar",
     inProgress: "Em curso",
     moreProjects: "Mais projetos da universidade",
@@ -288,6 +292,7 @@ export type Project = {
   key: keyof (typeof text)["en"]["projects"];
   tags: readonly string[];
   github?: string;
+  demo?: string; // the app itself, live in the browser
   install?: string; // where to download it
   // a demo, played while it's on screen; a project with one spans the whole row, the video beside the text
   video?: { src: string; poster: string; shape: "square" | "wide" | "phone" };
@@ -302,6 +307,7 @@ export const projects: readonly Project[] = [
     key: "jobradar",
     tags: ["Python", "FastAPI", "Vue.js", "SQLite", "Android", "GitHub Actions"],
     github: links.jobradar,
+    demo: links.jobradarDemo,
     install: links.jobradarInstall,
     video: { src: "/projects/jobradar.mp4", poster: "/projects/jobradar-poster.jpg", shape: "wide" },
     stats: [
