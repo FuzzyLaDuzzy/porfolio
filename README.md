@@ -6,13 +6,13 @@ My personal portfolio: who I am, what I've built and how to reach me. In English
 
 [![Portfolio preview](public/og.png)](https://fuzzyladuzzy.github.io/porfolio/)
 
-I'm a Master's student in Software Engineering at the University of Minho (Braga, Portugal), open to junior roles and professional internships.
+I'm a Master's student in Informatics Engineering at the University of Minho (Braga, Portugal), open to junior roles and professional internships.
 
 ## Featured projects
 
 | Project | What it is | Stack |
 | --- | --- | --- |
-| [**JobRadar**](https://github.com/FuzzyLaDuzzy/jobradar) | Open-source job finder for Portugal: searches 30+ job sites at once, scores each job against your profile, with an optional AI assistant. Runs on Windows, macOS, Linux and Android. | Python, FastAPI, Vue 3, SQLite, GitHub Actions |
+| [**JobRadar**](https://github.com/FuzzyLaDuzzy/jobradar) | Open-source job finder for Portugal: searches 30+ job sites at once, scores each job against your profile, with an optional AI assistant. Runs on Windows, macOS, Linux and Android. [Try it live](https://fuzzyladuzzy.github.io/porfolio/jobradar-demo/index.html) in the browser. | Python, FastAPI, Vue 3, SQLite, GitHub Actions |
 | [**dqvouch**](https://github.com/FuzzyLaDuzzy/dqvouch) | My MSc thesis tool: an LLM proposes data quality tests, deterministic validators and a person check them, then they run on PostgreSQL or ClickHouse. | Python, FastAPI, Vue 3, LLMs |
 
 ## How this site is built
