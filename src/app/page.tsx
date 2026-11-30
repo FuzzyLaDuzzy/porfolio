@@ -992,12 +992,23 @@ export default function Home() {
                       <span className="transition-transform group-hover:translate-x-0.5">→</span>
                     </a>
                   )}
+                  {project.demo && (
+                    <a
+                      href={lang === "pt" ? `${project.demo}?lang=pt` : project.demo}
+                      target="_blank"
+                      rel="noopener"
+                      className={`${solidButton} px-4 py-2 text-sm w-full sm:w-auto group`}
+                    >
+                      ▶ {t.tryDemo}
+                      <span className="transition-transform group-hover:translate-x-0.5">→</span>
+                    </a>
+                  )}
                   {project.install && (
                     <a
                       href={project.install}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`${solidButton} px-4 py-2 text-sm w-full sm:w-auto group`}
+                      className={`${project.demo ? pillButton : solidButton} px-4 py-2 text-sm w-full sm:w-auto group`}
                     >
                       ⬇ {t.install}
                       <span className="transition-transform group-hover:translate-x-0.5">→</span>

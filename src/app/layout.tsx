@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 const description =
-  "Flávio Silva — Software Engineering Master's student at the University of Minho (Braga, Portugal), open to junior roles. Projects in Python, Vue.js, React Native, Node.js and Kubernetes, including JobRadar, an open-source job finder for Portugal.";
+  "Flávio Silva — Informatics Engineering Master's student at the University of Minho (Braga, Portugal), open to junior roles. Projects in Python, Vue.js, React Native, Node.js and Kubernetes, including JobRadar, an open-source job finder for Portugal.";
 
 // Link previews (LinkedIn, WhatsApp...) need full addresses: the site's own, with its /porfolio prefix
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
