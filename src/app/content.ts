@@ -312,7 +312,7 @@ export const projects: readonly Project[] = [
     video: { src: "/projects/jobradar.mp4", poster: "/projects/jobradar-poster.jpg", shape: "wide" },
     stats: [
       { value: 30, suffix: "+", label: "sites" },
-      { value: 350, suffix: "+", label: "tests" },
+      { value: 400, suffix: "+", label: "tests" },
       { value: 4, label: "platforms" },
       { value: 19, label: "seconds" },
     ],
