@@ -20,6 +20,8 @@ export const links = {
   dqvouch: "https://github.com/FuzzyLaDuzzy/dqvouch",
   // dqvouch's interface in the browser, replaying a recorded run of its fictional example (built from the dqvouch repo: demo/build.py)
   dqvouchDemo: asset("/dqvouch-demo/index.html"),
+  courtside: "https://github.com/FuzzyLaDuzzy/courtside",
+  courtsideLive: "https://courtside-ik18.onrender.com/", // Render's free plan: the first visit can take a few seconds
 };
 
 export const text = {
@@ -95,6 +97,14 @@ export const text = {
           "The open-source tool from my MSc thesis: a language model (Gemini, or a local model through Ollama) proposes data quality tests from what a data pipeline already says about each table — its schema, column comments, the SQL that builds it and its lineage.",
           "The model never writes SQL: deterministic validators check every proposal against the schema and the real data, a person confirms each test, and only then do read-only queries run on PostgreSQL or ClickHouse. Confirmed tests keep running on a schedule or from cron and CI, with alerts when one starts failing.",
           "Python and FastAPI with a Vue 3 interface. Evaluated on a real data pipeline: with the rules it reads from the SQL, it found two thirds of the tests its data engineers had written.",
+        ],
+      },
+      courtside: {
+        title: "Courtside · Basketball Stats App",
+        desc: [
+          "Live scores, box scores, shot charts, standings and player stats. One codebase runs in the browser, installs as an app on desktop and phone (Android through Capacitor) and keeps working offline for pages already opened.",
+          "Simulations that run on the device: playoff odds from 10,000 simulated seasons, checked by replaying last season through the same model (accuracy, Brier score), a possession-by-possession matchup sim and the draft lottery. Optional free AI (Gemini or Groq) writes game recaps from the app's own data only.",
+          "Python and FastAPI with a Vue 3 and TypeScript interface, deployed with Docker. Built with an AI coding agent from my spec, product decisions and reviews; tested with pytest, Vitest and Playwright on desktop and phone.",
         ],
       },
       f3m: {
@@ -212,6 +222,14 @@ export const text = {
           "Python e FastAPI com interface em Vue 3. Avaliada num pipeline de dados real: com as regras que lê do SQL, encontrou dois terços dos testes escritos pelos seus engenheiros de dados.",
         ],
       },
+      courtside: {
+        title: "Courtside · App de Estatísticas de Basquetebol",
+        desc: [
+          "Resultados ao vivo, boxscores, mapas de lançamentos, classificações e estatísticas dos jogadores. O mesmo código corre no browser, instala-se como app no computador e no telemóvel (Android com Capacitor) e continua a funcionar offline nas páginas já abertas.",
+          "Simulações que correm no próprio aparelho: probabilidades dos playoffs a partir de 10 000 épocas simuladas, verificadas a repetir a época passada com o mesmo modelo (acerto e Brier score), um simulador de jogos posse a posse e o sorteio do draft. A IA opcional e gratuita (Gemini ou Groq) escreve resumos dos jogos só com os dados da própria app.",
+          "Python e FastAPI com interface em Vue 3 e TypeScript, com deploy em Docker. Feita com um agente de programação com IA a partir da minha especificação, das minhas decisões de produto e das minhas revisões; testada com pytest, Vitest e Playwright no computador e no telemóvel.",
+        ],
+      },
       f3m: {
         title: "F3M · App de Gestão de Medicação",
         desc: [
@@ -327,11 +345,18 @@ export const projects: readonly Project[] = [
     video: { src: "/projects/dqvouch.mp4", poster: "/projects/dqvouch-poster.jpg", shape: "wide" },
     stats: [
       { value: 67, suffix: "%", label: "found" },
-      { value: 290, suffix: "+", label: "tests" },
+      { value: 300, suffix: "+", label: "tests" },
       { value: 2, label: "databases" },
       { value: 7, label: "stages" },
     ],
     inProgress: true,
+  },
+  {
+    key: "courtside",
+    tags: ["Python", "FastAPI", "Vue.js", "TypeScript", "Android", "Docker"],
+    github: links.courtside,
+    demo: links.courtsideLive,
+    video: { src: "/projects/courtside.mp4", poster: "/projects/courtside-poster.jpg", shape: "wide" },
   },
   {
     key: "f3m",
