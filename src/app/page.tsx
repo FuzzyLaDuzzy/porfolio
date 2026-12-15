@@ -479,13 +479,15 @@ export default function Home() {
   // Projects: the technology picked in the filter, null for all
   const [tech, setTech] = useState<string | null>(null);
 
-  // Language: remember choice, otherwise follow the browser (pt-PT / pt-BR → PT)
+  // Language: the link's (?lang=pt), else the remembered choice, else the browser's (pt-PT / pt-BR → PT)
   useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("lang");
     let saved: string | null = null;
     try {
       saved = localStorage.getItem("lang");
     } catch {}
-    if (saved === "en" || saved === "pt") setLang(saved);
+    if (asked === "en" || asked === "pt") setLang(asked);
+    else if (saved === "en" || saved === "pt") setLang(saved);
     else if (navigator.language?.toLowerCase().startsWith("pt")) setLang("pt");
   }, []);
 
@@ -496,7 +498,16 @@ export default function Home() {
     } catch {}
   }, [lang]);
 
-  const toggleLanguage = () => setLang((l) => (l === "en" ? "pt" : "en"));
+  const toggleLanguage = () => {
+    const next = lang === "en" ? "pt" : "en";
+    setLang(next);
+    // a ?lang= in the address follows the switch: left as it was, a reload would undo it
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("lang")) {
+      url.searchParams.set("lang", next);
+      window.history.replaceState(null, "", url);
+    }
+  };
 
   // Nav background on scroll + highlight the section in view: the last one whose top has
   // passed a line just under the bar. Near the end of the page the line slides down to the
