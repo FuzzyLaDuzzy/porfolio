@@ -16,10 +16,10 @@ export const links = {
   jobradar: "https://github.com/FuzzyLaDuzzy/jobradar",
   jobradarInstall: "https://github.com/FuzzyLaDuzzy/jobradar/releases/latest",
   // JobRadar itself, running in the browser with made-up jobs (built from the jobradar repo: demo/build.py)
-  jobradarDemo: asset("/jobradar-demo/index.html"),
+  jobradarDemo: asset("/jobradar-demo/"),
   dqvouch: "https://github.com/FuzzyLaDuzzy/dqvouch",
   // dqvouch's interface in the browser, replaying a recorded run of its fictional example (built from the dqvouch repo: demo/build.py)
-  dqvouchDemo: asset("/dqvouch-demo/index.html"),
+  dqvouchDemo: asset("/dqvouch-demo/"),
   dqvouchInstall: "https://pypi.org/project/dqvouch/",
   courtside: "https://github.com/FuzzyLaDuzzy/courtside",
   courtsideLive: "https://courtside-ik18.onrender.com/", // Render's free plan: the first visit can take a few seconds

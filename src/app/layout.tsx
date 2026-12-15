@@ -16,16 +16,15 @@ const geistMono = Geist_Mono({
 const description =
   "Flávio Silva — Informatics Engineering Master's student at the University of Minho (Braga, Portugal), open to junior roles. Python, full-stack, data and LLMs: dqvouch (LLM data quality tests, on PyPI), JobRadar and Courtside.";
 
-// Link previews (LinkedIn, WhatsApp...) need full addresses: the site's own, with its /porfolio prefix
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-const shareImage = { url: `${basePath}/og.png`, width: 1200, height: 630, alt: "Flávio Silva · Software Engineer" };
+// The site's main address, for search engines and link previews (LinkedIn, WhatsApp...). The copies on Vercel
+// give the same one: theirs has no /porfolio, so building it from the prefix pointed to pages that don't exist
+const site = "https://fuzzyladuzzy.github.io/porfolio";
+const shareImage = { url: `${site}/og.png`, width: 1200, height: 630, alt: "Flávio Silva · Software Engineer" };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://fuzzyladuzzy.github.io"),
   title: "Flávio Silva · Software Engineer",
   description,
-  // The one address search engines should index, also when this is built elsewhere (Vercel) without the prefix
-  alternates: { canonical: "https://fuzzyladuzzy.github.io/porfolio/" },
+  alternates: { canonical: `${site}/` },
   authors: [{ name: "Flávio Silva" }],
   keywords: [
     "Flávio Silva",
@@ -42,7 +41,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     alternateLocale: ["pt_PT"],
-    url: `${basePath}/`,
+    url: `${site}/`,
     images: [shareImage],
   },
   twitter: {
@@ -58,8 +57,8 @@ const person = {
   "@context": "https://schema.org",
   "@type": "Person",
   name: "Flávio Silva",
-  url: `https://fuzzyladuzzy.github.io${basePath}/`,
-  image: `https://fuzzyladuzzy.github.io${basePath}/profile4-square.jpg`,
+  url: `${site}/`,
+  image: `${site}/profile4-square.jpg`,
   jobTitle: "Software Engineer",
   address: { "@type": "PostalAddress", addressLocality: "Braga", addressCountry: "PT" },
   alumniOf: { "@type": "CollegeOrUniversity", name: "University of Minho" },
