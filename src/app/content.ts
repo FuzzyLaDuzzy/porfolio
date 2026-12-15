@@ -20,6 +20,7 @@ export const links = {
   dqvouch: "https://github.com/FuzzyLaDuzzy/dqvouch",
   // dqvouch's interface in the browser, replaying a recorded run of its fictional example (built from the dqvouch repo: demo/build.py)
   dqvouchDemo: asset("/dqvouch-demo/index.html"),
+  dqvouchInstall: "https://pypi.org/project/dqvouch/",
   courtside: "https://github.com/FuzzyLaDuzzy/courtside",
   courtsideLive: "https://courtside-ik18.onrender.com/", // Render's free plan: the first visit can take a few seconds
 };
@@ -38,7 +39,7 @@ export const text = {
     menu: "Open menu",
     closeMenu: "Close menu",
     name: "Flávio Silva",
-    titles: ["Software Engineer", "Web Developer", "Full-Stack Developer"],
+    titles: ["Software Engineer", "Python · Full-Stack", "Data & LLMs"],
     tagline:
       "Master's student in Informatics Engineering at the University of Minho.",
     openToWork: "Open to junior roles · Braga",
@@ -46,8 +47,8 @@ export const text = {
     contactMe: "Get in touch",
     aboutTitle: "About Me",
     aboutMe: [
-      "I'm a Master's student in Informatics Engineering at the University of Minho in Braga, Portugal, finishing my thesis on a framework in which LLMs propose data quality checks that are validated before they are used.",
-      "Lately I built JobRadar, an open-source job finder for Portugal that runs on Windows, macOS, Linux and Android. I enjoy working across the stack — from C to Python, Vue.js, React Native and Node.js — and shipping what I build, with CI, installers, Docker and Kubernetes.",
+      "I'm a Master's student in Informatics Engineering at the University of Minho in Braga, Portugal, finishing my thesis on a framework in which LLMs propose data quality checks that are validated before they are used — now an open-source tool, dqvouch.",
+      "Lately I built JobRadar, an open-source job finder for Portugal that runs on Windows, macOS, Linux and Android, and Courtside, a basketball stats app that works offline on desktop and phone. I enjoy working across the stack — from C to Python, Vue.js, React Native and Node.js — and shipping what I build, with CI, installers, Docker and Kubernetes.",
       "I'm looking for a junior role or a professional internship in the Braga area.",
     ],
     skillsTitle: "Skills",
@@ -96,7 +97,7 @@ export const text = {
         desc: [
           "The open-source tool from my MSc thesis: a language model (Gemini, or a local model through Ollama) proposes data quality tests from what a data pipeline already says about each table — its schema, column comments, the SQL that builds it and its lineage.",
           "The model never writes SQL: deterministic validators check every proposal against the schema and the real data, a person confirms each test, and only then do read-only queries run on PostgreSQL or ClickHouse. Confirmed tests keep running on a schedule or from cron and CI, with alerts when one starts failing.",
-          "Python and FastAPI with a Vue 3 interface. Evaluated on a real data pipeline: with the rules it reads from the SQL, it found two thirds of the tests its data engineers had written.",
+          "Python and FastAPI with a Vue 3 interface, released on PyPI (pip install dqvouch). Evaluated on a real data pipeline: with the rules it reads from the SQL, it found two thirds of the tests its data engineers had written.",
         ],
       },
       courtside: {
@@ -112,7 +113,7 @@ export const text = {
         desc: [
           "Mobile app built for a university course project to help patients with mild to moderate dementia manage their medication.",
           "Includes a caregiver support system so family members can track and help with medication schedules.",
-          "React Native (Expo) frontend, Node.js/Express/TypeScript backend and a PostgreSQL database managed with Prisma.",
+          "React Native (Expo) app on a Node.js/Express/TypeScript backend with PostgreSQL and Prisma. My part: the REST API and the database — schedules, prescriptions, pill reminders, alarms and notifications.",
         ],
       },
       picturas: {
@@ -161,7 +162,7 @@ export const text = {
     menu: "Abrir menu",
     closeMenu: "Fechar menu",
     name: "Flávio Silva",
-    titles: ["Engenheiro de Software", "Desenvolvedor Web", "Desenvolvedor Full-Stack"],
+    titles: ["Engenheiro de Software", "Python · Full-Stack", "Dados e LLMs"],
     tagline:
       "Estudante de Mestrado em Engenharia Informática na Universidade do Minho.",
     openToWork: "Disponível para vagas júnior · Braga",
@@ -169,8 +170,8 @@ export const text = {
     contactMe: "Entrar em contacto",
     aboutTitle: "Sobre Mim",
     aboutMe: [
-      "Sou estudante de Mestrado em Engenharia Informática na Universidade do Minho, em Braga, e estou a terminar a minha tese sobre uma framework em que LLMs propõem verificações de qualidade de dados que são validadas antes de serem usadas.",
-      "Recentemente criei o JobRadar, uma aplicação de código aberto para procurar emprego em Portugal, que corre em Windows, macOS, Linux e Android. Gosto de trabalhar em todas as camadas — de C a Python, Vue.js, React Native e Node.js — e de pôr o que faço nas mãos de quem o usa, com CI, instaladores, Docker e Kubernetes.",
+      "Sou estudante de Mestrado em Engenharia Informática na Universidade do Minho, em Braga, e estou a terminar a minha tese sobre uma framework em que LLMs propõem verificações de qualidade de dados que são validadas antes de serem usadas — hoje uma ferramenta open source, o dqvouch.",
+      "Recentemente criei o JobRadar, uma aplicação de código aberto para procurar emprego em Portugal, que corre em Windows, macOS, Linux e Android, e o Courtside, uma app de estatísticas de basquetebol que funciona offline no computador e no telemóvel. Gosto de trabalhar em todas as camadas — de C a Python, Vue.js, React Native e Node.js — e de pôr o que faço nas mãos de quem o usa, com CI, instaladores, Docker e Kubernetes.",
       "Procuro uma vaga júnior ou um estágio profissional na zona de Braga.",
     ],
     skillsTitle: "Competências",
@@ -219,7 +220,7 @@ export const text = {
         desc: [
           "A ferramenta open source da minha tese de mestrado: um modelo de linguagem (Gemini, ou um modelo local através do Ollama) propõe testes de qualidade de dados a partir do que um pipeline de dados já diz sobre cada tabela — o esquema, os comentários das colunas, o SQL que a constrói e a sua linhagem.",
           "O modelo nunca escreve SQL: validadores determinísticos verificam cada proposta contra o esquema e os dados reais, uma pessoa confirma cada teste e só depois correm consultas de leitura em PostgreSQL ou ClickHouse. Os testes confirmados continuam a correr com agendamento ou a partir do cron e da CI, com alertas quando um começa a falhar.",
-          "Python e FastAPI com interface em Vue 3. Avaliada num pipeline de dados real: com as regras que lê do SQL, encontrou dois terços dos testes escritos pelos seus engenheiros de dados.",
+          "Python e FastAPI com interface em Vue 3, publicada no PyPI (pip install dqvouch). Avaliada num pipeline de dados real: com as regras que lê do SQL, encontrou dois terços dos testes escritos pelos seus engenheiros de dados.",
         ],
       },
       courtside: {
@@ -235,7 +236,7 @@ export const text = {
         desc: [
           "Aplicação móvel desenvolvida num projeto universitário para ajudar pacientes com demência leve a moderada a gerir a sua medicação.",
           "Inclui um sistema de apoio a cuidadores, permitindo que familiares acompanhem e ajudem na gestão dos horários de medicação.",
-          "Frontend em React Native (Expo), backend em Node.js/Express/TypeScript e base de dados PostgreSQL gerida com Prisma.",
+          "App em React Native (Expo) sobre um backend em Node.js/Express/TypeScript com PostgreSQL e Prisma. A minha parte: a API REST e a base de dados — horários, receitas, lembretes dos comprimidos, alarmes e notificações.",
         ],
       },
       picturas: {
@@ -342,6 +343,7 @@ export const projects: readonly Project[] = [
     tags: ["Python", "FastAPI", "Vue.js", "LLMs", "PostgreSQL", "ClickHouse"],
     github: links.dqvouch,
     demo: links.dqvouchDemo,
+    install: links.dqvouchInstall,
     video: { src: "/projects/dqvouch.mp4", poster: "/projects/dqvouch-poster.jpg", shape: "wide" },
     stats: [
       { value: 67, suffix: "%", label: "found" },
@@ -349,7 +351,6 @@ export const projects: readonly Project[] = [
       { value: 2, label: "databases" },
       { value: 7, label: "stages" },
     ],
-    inProgress: true,
   },
   {
     key: "courtside",
