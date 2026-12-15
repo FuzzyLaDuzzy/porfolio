@@ -16,9 +16,9 @@ const geistMono = Geist_Mono({
 const description =
   "Flávio Silva — Informatics Engineering Master's student at the University of Minho (Braga, Portugal), open to junior roles. Python, full-stack, data and LLMs: dqvouch (LLM data quality tests, on PyPI), JobRadar and Courtside.";
 
-// The site's main address, for search engines and link previews (LinkedIn, WhatsApp...). The copies on Vercel
-// give the same one: theirs has no /porfolio, so building it from the prefix pointed to pages that don't exist
-const site = "https://fuzzyladuzzy.github.io/porfolio";
+// The site's main address, for search engines and link previews (LinkedIn, WhatsApp...). The copy on GitHub Pages
+// gives the same one, so it can't be built from that copy's /porfolio prefix
+const site = "https://porfolio-ace1.vercel.app";
 const shareImage = { url: `${site}/og.png`, width: 1200, height: 630, alt: "Flávio Silva · Software Engineer" };
 
 export const metadata: Metadata = {
