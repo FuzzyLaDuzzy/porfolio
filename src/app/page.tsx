@@ -14,7 +14,7 @@ import {
   useTransform,
   type Variants,
 } from "framer-motion";
-import { asset, education, links, projects, skills, text, type Lang } from "./content";
+import { asset, education, links, projects, skills, text, type Lang, type ProjectText } from "./content";
 
 /* ---------- animation presets ---------- */
 
@@ -898,7 +898,7 @@ export default function Home() {
           className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch"
         >
           {mainProjects.map((project, index) => {
-            const p = t.projects[project.key];
+            const p: ProjectText = t.projects[project.key];
             const { video } = project;
             const faded = tech !== null && !project.tags.includes(tech);
             const fade = `transition-opacity duration-500 ${faded ? "opacity-25" : ""}`;
@@ -959,11 +959,27 @@ export default function Home() {
                     ))}
                   </ul>
                   <div className="w-full h-px bg-white/10 mb-4" />
+                  <p className="text-gray-100 leading-relaxed mb-3">{p.summary}</p>
                   <ul className="text-gray-300 text-sm leading-relaxed space-y-2 list-disc pl-4 marker:text-white/30">
-                    {p.desc.map((line, i) => (
+                    {p.points.map((line, i) => (
                       <li key={i}>{line}</li>
                     ))}
                   </ul>
+                  {p.desc && (
+                    <details className="more group/more mt-3">
+                      <summary className="inline-flex items-center gap-1.5 py-1 text-sm text-accent-soft cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                        <span className="group-open/more:hidden">{t.readMore}</span>
+                        <span className="hidden group-open/more:inline">{t.readLess}</span>
+                        <span className="sr-only">: {p.title}</span>
+                        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 transition-transform duration-300 group-open/more:rotate-180"><path d="m6 9 6 6 6-6" /></svg>
+                      </summary>
+                      <div className="text-gray-300 text-sm leading-relaxed space-y-3 pt-2">
+                        {p.desc.map((line, i) => (
+                          <p key={i}>{line}</p>
+                        ))}
+                      </div>
+                    </details>
+                  )}
                 </div>
                 <div className={`${fade} ${split ? "md:col-start-1 md:row-start-2 md:self-start" : ""}`}>
                   {project.stats && (
@@ -1043,7 +1059,7 @@ export default function Home() {
                   >
                     <div>
                       <h4 className="font-semibold">{p.title}</h4>
-                      <p className="text-gray-300 text-sm leading-relaxed mt-1">{p.desc[0]}</p>
+                      <p className="text-gray-300 text-sm leading-relaxed mt-1">{p.summary}</p>
                       <ul className="flex flex-wrap gap-1.5 mt-2">
                         {project.tags.map((tag) => (
                           <li

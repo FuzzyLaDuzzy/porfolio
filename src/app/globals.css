@@ -115,6 +115,21 @@ body {
   }
 }
 
+/* "Read more" on the project cards: slides open in the browsers that can animate it, opens at once in the others */
+@media (prefers-reduced-motion: no-preference) {
+  .more {
+    interpolate-size: allow-keywords;
+  }
+  .more::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 0.35s ease, content-visibility 0.35s allow-discrete;
+  }
+  .more[open]::details-content {
+    block-size: auto;
+  }
+}
+
 ::selection {
   background: var(--accent);
   color: #000;

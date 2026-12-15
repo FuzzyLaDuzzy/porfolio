@@ -61,6 +61,8 @@ export const text = {
     seeCode: "See code",
     tryDemo: "Try it live",
     install: "Install",
+    readMore: "Read more",
+    readLess: "Read less",
     inProgress: "In progress",
     moreProjects: "More university projects",
     enlarge: "Enlarge video",
@@ -86,6 +88,12 @@ export const text = {
     projects: {
       jobradar: {
         title: "JobRadar · Job Finder for Portugal",
+        summary: "Finds jobs in Portugal on 30+ sites and scores each one against your profile.",
+        points: [
+          "Optional AI explains each score and writes cover letters",
+          "One Python codebase for Windows, macOS, Linux and Android",
+          "Every release installed and tested by GitHub Actions",
+        ],
         desc: [
           "Finds jobs at any level, from internships to senior and lead roles, on 30+ job boards and company careers sites at once, keeps the ones that fit your area, the roles you're after and your level, and scores each one against your profile. It also watches the careers pages of companies with no job board and tells you when a new job title appears.",
           "Optional AI (Gemini or Claude) explains each score and powers Bliss, an assistant you can talk to, with a voice, that answers questions about your search and writes cover letters, application messages and follow-up emails; applications are tracked through interview, offer or rejection.",
@@ -94,6 +102,12 @@ export const text = {
       },
       thesis: {
         title: "dqvouch · LLM Data Quality Tests · MSc Thesis",
+        summary: "An open-source tool where an LLM proposes data quality tests and a person confirms them.",
+        points: [
+          "The model never writes SQL: code validates every proposal",
+          "Confirmed tests keep running, with alerts when one fails",
+          "Released on PyPI and evaluated on a real data pipeline",
+        ],
         desc: [
           "The open-source tool from my MSc thesis: a language model (Gemini, or a local model through Ollama) proposes data quality tests from what a data pipeline already says about each table — its schema, column comments, the SQL that builds it and its lineage.",
           "The model never writes SQL: deterministic validators check every proposal against the schema and the real data, a person confirms each test, and only then do read-only queries run on PostgreSQL or ClickHouse. Confirmed tests keep running on a schedule or from cron and CI, with alerts when one starts failing.",
@@ -102,6 +116,12 @@ export const text = {
       },
       courtside: {
         title: "Courtside · Basketball Stats App",
+        summary: "Live scores, shot charts and standings, in the browser or as an app.",
+        points: [
+          "Playoff odds from 10,000 simulated seasons",
+          "Pages already opened keep working offline",
+          "Built with an AI coding agent from my spec and reviews",
+        ],
         desc: [
           "Live scores, box scores, shot charts, standings and player stats. One codebase runs in the browser, installs as an app on desktop and phone (Android through Capacitor) and keeps working offline for pages already opened.",
           "Simulations that run on the device: playoff odds from 10,000 simulated seasons, checked by replaying last season through the same model (accuracy, Brier score), a possession-by-possession matchup sim and the draft lottery. Optional free AI (Gemini or Groq) writes game recaps from the app's own data only.",
@@ -110,6 +130,12 @@ export const text = {
       },
       f3m: {
         title: "F3M · Medication Care App",
+        summary: "Helps patients with mild to moderate dementia manage their medication.",
+        points: [
+          "My part: the REST API and the database",
+          "Family members can follow and help with the schedules",
+          "University project, in React Native and Node.js",
+        ],
         desc: [
           "Mobile app built for a university course project to help patients with mild to moderate dementia manage their medication.",
           "Includes a caregiver support system so family members can track and help with medication schedules.",
@@ -118,22 +144,28 @@ export const text = {
       },
       picturas: {
         title: "PictuRAS · Image Editor",
-        desc: [
-          "Scalable web application to manage, edit and showcase images, with tools and filters applied directly in the browser.",
-          "Frontend, backend API and integrated email management with Mailhog.",
-          "Deployed on Kubernetes, using Minikube and Helm for orchestration and package management.",
+        summary: "Web application to edit and showcase images, with filters applied in the browser.",
+        points: [
+          "Frontend, backend API and email with Mailhog",
+          "Deployed on Kubernetes with Minikube and Helm",
         ],
       },
       li3: {
         title: "Data Reader & Organizer",
-        desc: [
-          "Program that stores and organizes large datasets and runs a list of user-provided queries from a file.",
+        summary: "Program that stores and organizes large datasets and runs a list of user-provided queries from a file.",
+        points: [
           "Data is stored and indexed with hash tables and structs for fast lookups.",
           "Includes an interface that displays the results of each query.",
         ],
       },
       cloud: {
         title: "JobRadar on Azure · Infrastructure as Code",
+        summary: "JobRadar on Microsoft Azure, with all of its infrastructure in Terraform.",
+        points: [
+          "Container Apps, Key Vault and Log Analytics",
+          "The twice-daily search runs as a scheduled job",
+          "Deploys through OIDC, with no cloud passwords stored",
+        ],
         desc: [
           "Putting JobRadar on Microsoft Azure with all of its infrastructure written in Terraform: the app in Azure Container Apps behind its own sign-in, the twice-daily search as a scheduled job, secrets in Key Vault and logs in Log Analytics.",
           "GitHub Actions checks every change with terraform plan and deploys the main branch through OIDC, with no cloud passwords stored anywhere.",
@@ -141,8 +173,8 @@ export const text = {
       },
       so: {
         title: "Client/Server Task System",
-        desc: [
-          "Client/server system built with pipes and forks that receives requests from multiple clients.",
+        summary: "Client/server system built with pipes and forks that receives requests from multiple clients.",
+        points: [
           "Runs one or more programs concurrently and reports whether each is scheduled or completed.",
           'Uses my own implementation of "mysystem", written from scratch with fork and exec.',
         ],
@@ -184,6 +216,8 @@ export const text = {
     seeCode: "Ver código",
     tryDemo: "Experimentar",
     install: "Instalar",
+    readMore: "Ler mais",
+    readLess: "Ler menos",
     inProgress: "Em curso",
     moreProjects: "Mais projetos da universidade",
     enlarge: "Ampliar vídeo",
@@ -209,6 +243,12 @@ export const text = {
     projects: {
       jobradar: {
         title: "JobRadar · Procura de Emprego em Portugal",
+        summary: "Procura vagas em Portugal em mais de 30 sites e dá uma pontuação a cada uma face ao teu perfil.",
+        points: [
+          "A IA opcional explica cada pontuação e escreve cartas de apresentação",
+          "O mesmo código Python em Windows, macOS, Linux e Android",
+          "Cada versão é instalada e testada pelo GitHub Actions",
+        ],
         desc: [
           "Procura vagas de qualquer nível, do estágio a cargos sénior e de liderança, em mais de 30 sites de emprego e páginas de carreiras ao mesmo tempo, guarda as que encaixam na tua zona, nas funções que procuras e no teu nível e dá a cada uma uma pontuação face ao teu perfil. Também vigia as páginas de carreiras de empresas sem plataforma de vagas e avisa quando aparece o título de uma vaga nova.",
           "Com IA opcional (Gemini ou Claude), explica cada pontuação e dá vida ao Bliss, um assistente com quem falas, com voz, que responde sobre a tua procura e escreve cartas de apresentação, mensagens de candidatura e emails de seguimento; acompanha as candidaturas até à entrevista, oferta ou rejeição.",
@@ -217,6 +257,12 @@ export const text = {
       },
       thesis: {
         title: "dqvouch · Testes de Qualidade de Dados com LLMs · Tese de Mestrado",
+        summary: "Uma ferramenta open source em que um LLM propõe testes de qualidade de dados e uma pessoa os confirma.",
+        points: [
+          "O modelo nunca escreve SQL: o código valida cada proposta",
+          "Os testes confirmados continuam a correr, com alertas quando um falha",
+          "Publicada no PyPI e avaliada num pipeline de dados real",
+        ],
         desc: [
           "A ferramenta open source da minha tese de mestrado: um modelo de linguagem (Gemini, ou um modelo local através do Ollama) propõe testes de qualidade de dados a partir do que um pipeline de dados já diz sobre cada tabela — o esquema, os comentários das colunas, o SQL que a constrói e a sua linhagem.",
           "O modelo nunca escreve SQL: validadores determinísticos verificam cada proposta contra o esquema e os dados reais, uma pessoa confirma cada teste e só depois correm consultas de leitura em PostgreSQL ou ClickHouse. Os testes confirmados continuam a correr com agendamento ou a partir do cron e da CI, com alertas quando um começa a falhar.",
@@ -225,6 +271,12 @@ export const text = {
       },
       courtside: {
         title: "Courtside · App de Estatísticas de Basquetebol",
+        summary: "Resultados ao vivo, mapas de lançamentos e classificações, no browser ou como app.",
+        points: [
+          "Probabilidades dos playoffs com 10 000 épocas simuladas",
+          "As páginas já abertas continuam a funcionar offline",
+          "Feita com um agente de IA a partir da minha especificação e revisões",
+        ],
         desc: [
           "Resultados ao vivo, boxscores, mapas de lançamentos, classificações e estatísticas dos jogadores. O mesmo código corre no browser, instala-se como app no computador e no telemóvel (Android com Capacitor) e continua a funcionar offline nas páginas já abertas.",
           "Simulações que correm no próprio aparelho: probabilidades dos playoffs a partir de 10 000 épocas simuladas, verificadas a repetir a época passada com o mesmo modelo (acerto e Brier score), um simulador de jogos posse a posse e o sorteio do draft. A IA opcional e gratuita (Gemini ou Groq) escreve resumos dos jogos só com os dados da própria app.",
@@ -233,6 +285,12 @@ export const text = {
       },
       f3m: {
         title: "F3M · App de Gestão de Medicação",
+        summary: "Ajuda pacientes com demência leve a moderada a gerir a sua medicação.",
+        points: [
+          "A minha parte: a API REST e a base de dados",
+          "Os familiares acompanham e ajudam com os horários",
+          "Projeto universitário, em React Native e Node.js",
+        ],
         desc: [
           "Aplicação móvel desenvolvida num projeto universitário para ajudar pacientes com demência leve a moderada a gerir a sua medicação.",
           "Inclui um sistema de apoio a cuidadores, permitindo que familiares acompanhem e ajudem na gestão dos horários de medicação.",
@@ -241,22 +299,28 @@ export const text = {
       },
       picturas: {
         title: "PictuRAS · Editor de Imagens",
-        desc: [
-          "Aplicação web escalável para gerir, editar e exibir imagens, com ferramentas e filtros aplicados diretamente no browser.",
-          "Frontend, API de backend e gestão de email integrada com Mailhog.",
-          "Deploy em Kubernetes, usando Minikube e Helm para orquestração e gestão de pacotes.",
+        summary: "Aplicação web para editar e exibir imagens, com filtros aplicados no browser.",
+        points: [
+          "Frontend, API de backend e email com Mailhog",
+          "Deploy em Kubernetes com Minikube e Helm",
         ],
       },
       li3: {
         title: "Leitor e Organizador de Dados",
-        desc: [
-          "Programa que armazena e organiza grandes volumes de dados e executa uma lista de consultas fornecidas num ficheiro.",
+        summary: "Programa que armazena e organiza grandes volumes de dados e executa uma lista de consultas fornecidas num ficheiro.",
+        points: [
           "Os dados são guardados e indexados com tabelas de hash e structs para pesquisas rápidas.",
           "Inclui uma interface que apresenta os resultados de cada consulta.",
         ],
       },
       cloud: {
         title: "JobRadar na Azure · Infraestrutura como Código",
+        summary: "O JobRadar na Microsoft Azure, com toda a infraestrutura em Terraform.",
+        points: [
+          "Container Apps, Key Vault e Log Analytics",
+          "A procura duas vezes por dia corre como tarefa agendada",
+          "Deploy por OIDC, sem palavras-passe da cloud guardadas",
+        ],
         desc: [
           "A pôr o JobRadar na Microsoft Azure com toda a infraestrutura escrita em Terraform: a app no Azure Container Apps atrás de um login próprio, a procura duas vezes por dia como tarefa agendada, os segredos no Key Vault e os registos no Log Analytics.",
           "O GitHub Actions verifica cada alteração com terraform plan e faz o deploy do ramo main por OIDC, sem palavras-passe da cloud guardadas em lado nenhum.",
@@ -264,8 +328,8 @@ export const text = {
       },
       so: {
         title: "Sistema Cliente/Servidor de Tarefas",
-        desc: [
-          "Sistema cliente/servidor construído com pipes e forks que recebe pedidos de vários clientes.",
+        summary: "Sistema cliente/servidor construído com pipes e forks que recebe pedidos de vários clientes.",
+        points: [
           "Executa um ou mais programas em concorrência e indica se cada um está agendado ou concluído.",
           'Usa a minha própria implementação do "mysystem", escrita de raiz com fork e exec.',
         ],
@@ -308,6 +372,9 @@ export const skills: Record<"languages" | "frameworks" | "tools", Skill[]> = {
     { name: "Gemini & Claude APIs", icon: ["/icons/gemini.svg", "/icons/claude.svg"], link: "https://ai.google.dev/" },
   ],
 };
+
+// A card shows the sentence and the points; `desc`, the long text, waits under "Read more"
+export type ProjectText = { title: string; summary: string; points: readonly string[]; desc?: readonly string[] };
 
 export type Project = {
   key: keyof (typeof text)["en"]["projects"];
