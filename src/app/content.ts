@@ -108,10 +108,21 @@ export const text = {
           "Confirmed tests keep running, with alerts when one fails",
           "Released on PyPI and evaluated on a real data pipeline",
         ],
+        flow: {
+          who: [["Model", "proposes"], ["Code", "checks"], ["A person", "decides"]],
+          stages: [
+            ["Context", "Reads the tables, comments and SQL"],
+            ["Dimensions", "Proposes what to check, and on which columns"],
+            ["Profiling", "Measures the data with read-only queries"],
+            ["SQL guarantees", "Lists what the SQL of each table guarantees"],
+            ["Proposed tests", "Proposes tests, and code validates each one"],
+            ["Review", "Confirms, edits or excludes each test"],
+            ["Results", "Runs only the confirmed tests"],
+          ],
+        },
         desc: [
-          "The open-source tool from my MSc thesis: a language model (Gemini, or a local model through Ollama) proposes data quality tests from what a data pipeline already says about each table — its schema, column comments, the SQL that builds it and its lineage.",
-          "The model never writes SQL: deterministic validators check every proposal against the schema and the real data, a person confirms each test, and only then do read-only queries run on PostgreSQL or ClickHouse. Confirmed tests keep running on a schedule or from cron and CI, with alerts when one starts failing.",
-          "Python and FastAPI with a Vue 3 interface, released on PyPI (pip install dqvouch). Evaluated on a real data pipeline: with the rules it reads from the SQL, it found two thirds of the tests its data engineers had written.",
+          "The model (Gemini, or a local one through Ollama) works from what the pipeline already says about each table: its schema, column comments, the SQL that builds it and its lineage. It never writes SQL: code checks every proposal against the schema and the data, and turns the confirmed tests into read-only queries on PostgreSQL or ClickHouse, run on demand, on a schedule or from cron and CI.",
+          "Python and FastAPI with a Vue 3 interface. On a real data pipeline, with the rules it reads from the SQL, it found two thirds of the tests its data engineers had written.",
         ],
       },
       courtside: {
@@ -263,10 +274,21 @@ export const text = {
           "Os testes confirmados continuam a correr, com alertas quando um falha",
           "Publicada no PyPI e avaliada num pipeline de dados real",
         ],
+        flow: {
+          who: [["O modelo", "propõe"], ["O código", "verifica"], ["Uma pessoa", "decide"]],
+          stages: [
+            ["Contexto", "Lê as tabelas, os comentários e o SQL"],
+            ["Dimensões", "Propõe o que verificar e em que colunas"],
+            ["Perfil dos dados", "Mede os dados com consultas só de leitura"],
+            ["Garantias do SQL", "Lista o que o SQL de cada tabela garante"],
+            ["Testes propostos", "Propõe testes, e o código valida cada um"],
+            ["Revisão", "Confirma, edita ou exclui cada teste"],
+            ["Resultados", "Corre só os testes confirmados"],
+          ],
+        },
         desc: [
-          "A ferramenta open source da minha tese de mestrado: um modelo de linguagem (Gemini, ou um modelo local através do Ollama) propõe testes de qualidade de dados a partir do que um pipeline de dados já diz sobre cada tabela — o esquema, os comentários das colunas, o SQL que a constrói e a sua linhagem.",
-          "O modelo nunca escreve SQL: validadores determinísticos verificam cada proposta contra o esquema e os dados reais, uma pessoa confirma cada teste e só depois correm consultas de leitura em PostgreSQL ou ClickHouse. Os testes confirmados continuam a correr com agendamento ou a partir do cron e da CI, com alertas quando um começa a falhar.",
-          "Python e FastAPI com interface em Vue 3, publicada no PyPI (pip install dqvouch). Avaliada num pipeline de dados real: com as regras que lê do SQL, encontrou dois terços dos testes escritos pelos seus engenheiros de dados.",
+          "O modelo (Gemini, ou um modelo local através do Ollama) parte do que o pipeline já diz sobre cada tabela: o esquema, os comentários das colunas, o SQL que a constrói e a sua linhagem. Nunca escreve SQL: o código verifica cada proposta com o esquema e os dados, e transforma os testes confirmados em consultas só de leitura em PostgreSQL ou ClickHouse, a pedido, com agendamento ou a partir do cron e da CI.",
+          "Python e FastAPI com interface em Vue 3. Num pipeline de dados real, com as regras que lê do SQL, encontrou dois terços dos testes escritos pelos seus engenheiros de dados.",
         ],
       },
       courtside: {
@@ -374,7 +396,10 @@ export const skills: Record<"languages" | "frameworks" | "tools", Skill[]> = {
 };
 
 // A card shows the sentence and the points; `desc`, the long text, waits under "Read more"
-export type ProjectText = { title: string; summary: string; points: readonly string[]; desc?: readonly string[] };
+export type ProjectText = { title: string; summary: string; points: readonly string[]; flow?: Flow; desc?: readonly string[] };
+
+// dqvouch's stages, drawn as a diagram (DqvouchFlow in page.tsx): who acts and what they do, then each stage
+export type Flow = { who: readonly (readonly [string, string])[]; stages: readonly (readonly [string, string])[] };
 
 export type Project = {
   key: keyof (typeof text)["en"]["projects"];

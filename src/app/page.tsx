@@ -14,7 +14,7 @@ import {
   useTransform,
   type Variants,
 } from "framer-motion";
-import { asset, education, links, projects, skills, text, type Lang, type ProjectText } from "./content";
+import { asset, education, links, projects, skills, text, type Flow, type Lang, type ProjectText } from "./content";
 
 /* ---------- animation presets ---------- */
 
@@ -392,6 +392,86 @@ function Parallax({ reduceMotion, className, children }: { reduceMotion: boolean
     <motion.div ref={ref} style={reduceMotion ? undefined : { y }} className={className}>
       {children}
     </motion.div>
+  );
+}
+
+/* ---------- dqvouch's seven stages: one lane per actor, and a line that passes the work between them ---------- */
+
+// the model, the code and the person, with the colors and icons dqvouch itself uses for them
+const flowActors = [
+  { lane: 14, color: "#ab8dff", icon: "M12 3c.9 4.4 3.6 7.1 8 8-4.4.9-7.1 3.6-8 8-.9-4.4-3.6-7.1-8-8 4.4-.9 7.1-3.6 8-8z" },
+  { lane: 42, color: "#3fcbb5", icon: "M8 7 3 12l5 5M16 7l5 5-5 5M13.5 5l-3 14" },
+  { lane: 70, color: "#f2a65e", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
+];
+// the line's stops, as [actor, stage]. In the fifth stage the model proposes and the code checks
+const flowStops = [[1, 0], [0, 1], [1, 2], [0, 3], [0, 4], [1, 4], [2, 5], [1, 6]];
+
+// Runs down the text column, or, when `wide`, across the whole card
+function DqvouchFlow({ flow, wide = false }: { flow: Flow; wide?: boolean }) {
+  const step = wide ? 140 : 60; // from one stage to the next. Down the column it's also the height of the text rows
+  const length = flow.stages.length * step;
+  const points = flowStops.map(([actor, stage]) => {
+    const { lane } = flowActors[actor];
+    return wide ? [stage * step + 12, lane] : [lane, stage * step + 14];
+  });
+  const line = points
+    .map(([x, y], i) => {
+      if (i === 0) return `M${x} ${y}`;
+      if (flowStops[i][1] === flowStops[i - 1][1]) return `L${x} ${y}`;
+      const [px, py] = points[i - 1];
+      return wide ? `C${x - step / 2} ${py} ${x - step / 2} ${y} ${x} ${y}` : `C${px} ${y - step / 2} ${x} ${y - step / 2} ${x} ${y}`;
+    })
+    .join("");
+  return (
+    <div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-4 text-xs text-gray-300">
+        {flow.who.map(([name, does], i) => (
+          <li key={name} className="flex items-center gap-1.5">
+            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke={flowActors[i].color} strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
+              <path d={flowActors[i].icon} />
+            </svg>
+            <span>
+              <span className="font-semibold text-white">{name}</span> {does}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className={wide ? "" : "flex gap-3"}>
+        <svg
+          aria-hidden
+          viewBox={wide ? `0 0 ${length} 84` : `0 0 84 ${length}`}
+          fill="none"
+          className={wide ? "w-full" : "w-[5.25rem] h-[26.25rem] shrink-0"}
+        >
+          <path d={line} stroke="white" strokeOpacity={0.12} strokeWidth={1.5} />
+          <path d={line} pathLength={1} strokeDasharray={1} stroke="white" strokeOpacity={0.55} strokeWidth={1.5} className="flow-line" />
+          {flowStops.map(([actor], i) => (
+            <g key={i} transform={`translate(${points[i][0]} ${points[i][1]})`}>
+              <circle r={11} fill="var(--background)" />
+              <g className="flow-stop" style={{ "--stop": i } as React.CSSProperties}>
+                <circle r={11} fill={flowActors[actor].color} fillOpacity={0.15} stroke={flowActors[actor].color} strokeWidth={1.25} />
+                <path d={flowActors[actor].icon} transform="translate(-6 -6) scale(0.5)" stroke={flowActors[actor].color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+            </g>
+          ))}
+        </svg>
+        <ol className={wide ? "grid grid-cols-7 mt-2" : "min-w-0"}>
+          {flow.stages.map(([name, what], stage) => (
+            <li
+              key={name}
+              className={`flow-stop pt-1 ${wide ? "pr-4" : "h-[3.75rem]"}`}
+              style={{ "--stop": flowStops.findIndex((stop) => stop[1] === stage) } as React.CSSProperties}
+            >
+              <p className="text-sm leading-5 font-semibold text-white">
+                {name}
+                <span className="sr-only"> ({flowStops.filter((stop) => stop[1] === stage).map((stop) => flow.who[stop[0]][0]).join(" + ")})</span>
+              </p>
+              <p className="text-xs leading-4 text-gray-400">{what}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
   );
 }
 
@@ -985,6 +1065,11 @@ export default function Home() {
                         <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 transition-transform duration-300 group-open/more:rotate-180"><path d="m6 9 6 6 6-6" /></svg>
                       </summary>
                       <div className="text-gray-300 text-sm leading-relaxed space-y-3 pt-2">
+                        {p.flow && (
+                          <div className="lg:hidden pt-1 pb-2">
+                            <DqvouchFlow flow={p.flow} />
+                          </div>
+                        )}
                         {p.desc.map((line, i) => (
                           <p key={i}>{line}</p>
                         ))}
@@ -1050,6 +1135,14 @@ export default function Home() {
                 </div>
                 </div>
                 </div>
+                {/* on wide screens the diagram takes a row of its own, shown while "Read more" is open (globals.css) */}
+                {p.flow && (
+                  <div className="flow-wide col-span-2">
+                    <div className={`border-t border-white/10 pt-6 ${fade}`}>
+                      <DqvouchFlow flow={p.flow} wide />
+                    </div>
+                  </div>
+                )}
               </motion.article>
             );
           })}

@@ -128,6 +128,41 @@ body {
   .more[open]::details-content {
     block-size: auto;
   }
+
+  /* dqvouch's diagram, each time it opens: the line draws itself and lights up the stages it reaches */
+  article:has(.more[open]) .flow-line {
+    animation: flow-line 2.8s linear 0.25s both;
+  }
+  article:has(.more[open]) .flow-stop {
+    animation: flow-stop 0.4s ease-out calc(0.25s + var(--stop) * 0.4s) both;
+  }
+  .flow-wide {
+    interpolate-size: allow-keywords;
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 0.35s ease, display 0.35s allow-discrete;
+  }
+  article:has(.more[open]) .flow-wide {
+    block-size: auto;
+    @starting-style {
+      block-size: 0;
+    }
+  }
+}
+/* its wide version, only on wide screens and while "Read more" is open */
+.flow-wide {
+  display: none;
+}
+@media (width >= 64rem) {
+  article:has(.more[open]) .flow-wide {
+    display: block;
+  }
+}
+@keyframes flow-line {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes flow-stop {
+  from { opacity: 0.2; }
 }
 
 ::selection {
