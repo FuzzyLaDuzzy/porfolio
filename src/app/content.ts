@@ -157,6 +157,7 @@ export const text = {
         title: "PictuRAS · Image Editor",
         summary: "Web application to edit and showcase images, with filters applied in the browser.",
         points: [
+          "My part: the project screens in Vue.js — home, trash, multi-image upload with drag-and-drop ordering, and mobile menus",
           "Frontend, backend API and email with Mailhog",
           "Deployed on Kubernetes with Minikube and Helm",
         ],
@@ -323,6 +324,7 @@ export const text = {
         title: "PictuRAS · Editor de Imagens",
         summary: "Aplicação web para editar e exibir imagens, com filtros aplicados no browser.",
         points: [
+          "A minha parte: os ecrãs de projetos em Vue.js — página inicial, lixo, envio de várias imagens com ordenação por arrastar, e menus no telemóvel",
           "Frontend, API de backend e email com Mailhog",
           "Deploy em Kubernetes com Minikube e Helm",
         ],
