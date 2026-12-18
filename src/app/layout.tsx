@@ -91,6 +91,17 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, "\\u003c") }}
         />
         {children}
+        {/* Visits, on goatcounter.com (the dashboard is fuzzymind.goatcounter.com): no cookies, nothing personal kept.
+            Visits from this computer (localhost) don't count, and #toggle-goatcounter at the end of the address stops
+            counting that browser. Not in the demos: they say "nothing leaves the page".
+            A fixed version with its hash (goatcounter.com/help/countjs-versions): a changed file doesn't run */}
+        <script
+          data-goatcounter="https://fuzzymind.goatcounter.com/count"
+          async
+          src="https://gc.zgo.at/count.v5.js"
+          integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"
+          crossOrigin="anonymous"
+        />
       </body>
     </html>
   );
