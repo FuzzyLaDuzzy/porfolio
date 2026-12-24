@@ -75,6 +75,15 @@
       state.mails.filter((m) => m.job_uid === body.job_uid).forEach((m) => (m.seen = 1));
       return json({ ok: true });
     }
+    if (key === "POST /api/replies/write" || key === "POST /api/replies/draft") {
+      const talk = replies().conversations.find((c) => c.job.uid === body.job_uid);
+      if (!talk) return fail(404, L("Email não encontrado", "Email not found"));
+      if (path.endsWith("/draft")) return json({ to: talk.mails.find((m) => m.direction === "in").sender });
+      await wait(500 + Math.random() * 500);
+      const yours = talk.mails.find((m) => m.id === talk.answer).direction === "out"; // then it's a follow-up, under the same subject
+      const language = body.language || state.language;
+      return json({ text: yours ? write("followup", findJob(body.job_uid), language).replace(/^.*\n+/, "") : answerMail(body.text, language), language });
+    }
     if (key === "POST /api/replies/title") return fail(404, L("Vaga não encontrada", "Job not found"));
     if (method === "PATCH" && path.startsWith("/api/replies/")) return fixMail(decodeURIComponent(path.slice(13)), body);
     if (key === "GET /api/pages") return json(state.pages);
@@ -190,11 +199,17 @@
       const target = { rejeicao: ["rejeitada", ["candidatei", "entrevista"]], entrevista: ["entrevista", ["candidatei"]] }[stands];
       const suggest = target && target[1].includes(job.status) ? target[0] : null;
       return { job: { uid: job.uid, title: job.title, company: job.company, status: job.status, url: job.url, applied_at: job.applied_at,
-        source: job.source, untitled: false }, mails, unseen: mails.filter((m) => m.direction === "in" && !m.seen).length,
+        source: job.source, untitled: false }, mails, answer: mails[mails.length - 1].id, unseen: mails.filter((m) => m.direction === "in" && !m.seen).length,
         suggest, named: !!suggest, outcome: suggest ? stands : yours || stands };
     }).filter(Boolean).sort((a, b) => (a.mails[a.mails.length - 1].sent_at < b.mails[b.mails.length - 1].sent_at ? 1 : -1));
     return { conversations, unsure: [], connected: true, last: { status: "ok", finished_at: ago(0, new Date().getUTCHours() - 1) },
       jobs: applied.map((j) => ({ uid: j.uid, title: j.title, company: j.company })) };
+  }
+  function answerMail(notes, language) { // message.reply: what you typed, or the choice left to you
+    const said = /\n/.test(notes) ? "" : String(notes || "").trim(); // a whole email is the draft being rewritten
+    const pick = (pt, en) => (language === "pt" ? pt : en);
+    return pick(`Olá,\n\nObrigado pelo contacto. ${said ? said[0].toUpperCase() + said.slice(1) + "." : "Para uma conversa, tenho disponibilidade [dia e hora]."}\n\nCom os melhores cumprimentos,\n${me()}`,
+      `Hello,\n\nThank you for getting in touch. ${said ? said[0].toUpperCase() + said.slice(1) + "." : "For a call, I'm available [day and time]."}\n\nBest regards,\n${me()}`);
   }
   function fixMail(id, change) {
     const m = (state.mails || []).find((x) => x.id === id);
@@ -401,13 +416,23 @@ sources:
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }, true);
 
+  // the made-up emails aren't in the visitor's Gmail
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest || !e.target.closest('a[href^="https://mail.google.com"]')) return;
+    e.preventDefault();
+    alert(L("Isto é a demonstração: na app, este link abre a conversa no teu Gmail.", "This is the demo: in the app, this link opens the conversation in your Gmail."));
+  }, true);
+
   // ---- ✉ the AI texts, pre-written around the job and the profile ----
   function write(kind, job, language) {
+    const talk = replies().conversations.find((c) => c.job.uid === job.uid); // before the language changes: it makes the emails
+    const last = talk && talk.mails[talk.mails.length - 1];
     const was = state.language;
     if (language) state.language = language;
     try {
       const skills = join(named(mine(job)));
       const date = (job.applied_at || now()).slice(0, 10);
+      const day = (at) => new Date(at).toLocaleDateString(L("pt-PT", "en-GB"), { day: "numeric", month: "long" });
       const texts = {
         message: () => L(
           `Olá equipa da ${job.company},\n\nChamo-me ${me()}, terminei o mestrado em Engenharia Informática na Universidade do Minho e vi a vaga de ${job.title}. ` +
@@ -427,10 +452,10 @@ sources:
           `During my internship I spent three months on a data pipeline in SQL and Airflow, working with real data, code reviews and weekly releases${skills ? `, which is why ${skills} are part of my everyday work` : ""}.\n\n` +
           `I want to start in a team where I can learn fast and ship from the first week, and ${job.company} in ${job.location} is exactly that.\n\n` +
           `Kind regards,\n${me()}\n${state.profile.signature}`),
-        followup: () => L(
-          `Assunto: Candidatura a ${job.title} – ${me()}\n\nOlá,\n\nCandidatei-me à vaga de ${job.title} no dia ${date} e queria saber se há novidades. ` +
+        followup: () => L( // message.talk: when you wrote last, it reminds them of that
+          `Assunto: Candidatura a ${job.title} – ${me()}\n\nOlá,\n\n${last && last.direction === "out" ? `Respondi ao vosso email sobre a vaga de ${job.title} a ${day(last.sent_at)}` : `Candidatei-me à vaga de ${job.title} a ${day(date)}`} e queria saber se há novidades. ` +
           `Continuo com muito interesse e posso enviar mais informação ou combinar uma conversa quando der jeito.\n\nCumprimentos,\n${me()}`,
-          `Subject: ${job.title} application – ${me()}\n\nHello,\n\nI applied for the ${job.title} role on ${date} and wanted to ask if there's any news. ` +
+          `Subject: ${job.title} application – ${me()}\n\nHello,\n\n${last && last.direction === "out" ? `I replied to your email about the ${job.title} role on ${day(last.sent_at)}` : `I applied for the ${job.title} role on ${day(date)}`} and wanted to ask if there's any news. ` +
           `I'm still very interested and happy to send more details or have a quick call whenever suits you.\n\nThank you,\n${me()}`),
         interview: () => L(
           `Preparar a entrevista para «${job.title}» na ${job.company}\n\nO que é provável perguntarem\n• Porquê a ${job.company} e porquê esta vaga\n` +
