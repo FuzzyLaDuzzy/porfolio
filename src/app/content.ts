@@ -174,13 +174,13 @@ export const text = {
         title: "JobRadar on Azure · Infrastructure as Code",
         summary: "JobRadar on Microsoft Azure, with all of its infrastructure in Terraform.",
         points: [
-          "Container Apps, Key Vault and Log Analytics",
+          "Container Apps behind a Microsoft login, for my account only",
           "The twice-daily search runs as a scheduled job",
-          "Deploys through OIDC, with no cloud passwords stored",
+          "API keys in Key Vault, read with a managed identity",
         ],
         desc: [
           "Putting JobRadar on Microsoft Azure with all of its infrastructure written in Terraform: the app in Azure Container Apps behind its own sign-in, the twice-daily search as a scheduled job, secrets in Key Vault and logs in Log Analytics.",
-          "GitHub Actions checks every change with terraform plan and deploys the main branch through OIDC, with no cloud passwords stored anywhere.",
+          "The app reads its API keys from Key Vault with a managed identity, and an alert emails me when the scheduled search fails. Next: GitHub Actions to check and deploy every change.",
         ],
       },
       so: {
@@ -341,13 +341,13 @@ export const text = {
         title: "JobRadar na Azure · Infraestrutura como Código",
         summary: "O JobRadar na Microsoft Azure, com toda a infraestrutura em Terraform.",
         points: [
-          "Container Apps, Key Vault e Log Analytics",
+          "Container Apps atrás de um login Microsoft, só para a minha conta",
           "A procura duas vezes por dia corre como tarefa agendada",
-          "Deploy por OIDC, sem palavras-passe da cloud guardadas",
+          "Chaves de API no Key Vault, lidas com uma identidade gerida",
         ],
         desc: [
           "A pôr o JobRadar na Microsoft Azure com toda a infraestrutura escrita em Terraform: a app no Azure Container Apps atrás de um login próprio, a procura duas vezes por dia como tarefa agendada, os segredos no Key Vault e os registos no Log Analytics.",
-          "O GitHub Actions verifica cada alteração com terraform plan e faz o deploy do ramo main por OIDC, sem palavras-passe da cloud guardadas em lado nenhum.",
+          "A app lê as chaves de API no Key Vault com uma identidade gerida, e um alerta avisa-me por email quando a procura agendada falha. A seguir: GitHub Actions para verificar e publicar cada alteração.",
         ],
       },
       so: {
@@ -467,7 +467,7 @@ export const projects: readonly Project[] = [
   },
   {
     key: "cloud",
-    tags: ["Azure", "Terraform", "Docker", "GitHub Actions"],
+    tags: ["Azure", "Terraform", "Docker"],
     inProgress: true,
   },
   {
