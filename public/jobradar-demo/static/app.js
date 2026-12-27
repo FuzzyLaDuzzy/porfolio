@@ -20,6 +20,74 @@ const SAVED_DAYS = 3; // a job saved for this long without applying gets a remin
 // (21/12/2026) came sooner, and the 9 later ones were all of jobs seen in the app's first four days
 const OLD_DAYS = 14;
 const daysSince = (when) => Math.floor((Date.now() - Date.parse(when)) / 86400000);
+const ANSWERS = ["rejeicao", "entrevista", "pedido"]; // what an email says when it isn't automatic (KINDS in jobradar/replies.py)
+const STATS_WEEKS = 16; // 📈 the weeks shown, this one last
+
+function mondayOf(time) {
+  const day = new Date(time);
+  day.setHours(0, 0, 0, 0);
+  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  return day;
+}
+
+// 📈 how your applications went. An interview counts for good, also after a rejection: from the emails, or from the
+// date you marked it. One was sent on the day you applied or on its first email, the earlier of the two.
+function applicationStats(jobs, conversations, now = Date.now()) {
+  const talks = new Map(conversations.map((c) => [c.job.uid, c]));
+  const stats = { sent: 0, replied: 0, interviews: 0, offers: 0, rejected: 0, waiting: 0, silent: 0, yours: 0, undated: 0, byEmail: 0 };
+  const waits = [];
+  const weeks = new Map();
+  const sources = new Map();
+  for (const job of jobs) {
+    if (!APPLIED.includes(job.status)) continue;
+    const { mails = [], outcome = "recebida" } = talks.get(job.uid) || {};
+    const answers = mails.filter((m) => m.direction === "in" && ANSWERS.includes(m.kind));
+    const dates = [job.applied_at, ...mails.map((m) => m.sent_at)].filter(Boolean).map((d) => Date.parse(d));
+    const start = dates.length ? Math.min(...dates) : null;
+    const replied = job.status !== "candidatei" || answers.length > 0;
+    stats.sent++;
+    if (replied) stats.replied++;
+    if (job.interviewed_at || ["entrevista", "oferta"].includes(job.status) || answers.some((m) => m.kind === "entrevista")) stats.interviews++;
+    if (job.status === "oferta") stats.offers++;
+
+    if (job.status === "rejeitada" || outcome === "rejeicao") stats.rejected++; // like 📬, before you accept the status
+    else if (job.status !== "candidatei" || outcome !== "recebida") stats.yours++;
+    else if (start === null) stats.undated++;
+    else if (now - Math.max(...dates) >= SILENT_DAYS * 86400000) stats.silent++;
+    else stats.waiting++;
+
+    // an answer with nothing before it: there's no telling how long it took
+    if (answers.length && Date.parse(answers[0].sent_at) > start) waits.push((Date.parse(answers[0].sent_at) - start) / 86400000);
+    if (start !== null) {
+      const week = mondayOf(start).getTime();
+      weeks.set(week, (weeks.get(week) || 0) + 1);
+    }
+    if (job.source === "email") {
+      stats.byEmail++; // the email doesn't say which site it was
+    } else {
+      const site = sources.get(job.source) || { source: job.source, sent: 0, replied: 0 };
+      site.sent++;
+      if (replied) site.replied++;
+      sources.set(job.source, site);
+    }
+  }
+
+  waits.sort((a, b) => a - b);
+  const middle = waits.length / 2;
+  stats.days = waits.length ? Math.round((waits[Math.ceil(middle) - 1] + waits[Math.floor(middle)]) / 2) : null;
+
+  stats.weeks = [];
+  for (const day = mondayOf(now); weeks.size && stats.weeks.length < STATS_WEEKS && day >= Math.min(...weeks.keys()); day.setDate(day.getDate() - 7)) {
+    stats.weeks.unshift({ start: day.getTime(), sent: weeks.get(day.getTime()) || 0 });
+  }
+
+  const sites = [...sources.values()].sort((a, b) => b.sent - a.sent || b.replied - a.replied);
+  const single = sites.filter((s) => s.sent === 1);
+  stats.sources = sites.filter((s) => s.sent > 1);
+  if (single.length) stats.sources.push({ source: "", sent: single.length, replied: single.filter((s) => s.replied).length });
+  return stats;
+}
+
 const THEME_KEY = "jobradar.theme"; // "light" or "dark"; none = follow the system (style.css)
 
 function savedTheme() {
@@ -140,6 +208,8 @@ const EN = {
   "também em {source}": "also on {source}",
   "Pede {n}+ anos": "Asks for {n}+ years",
   "Já não está publicada": "No longer published",
+  "Por confirmar desde {date}": "Not confirmed since {date}",
+  "O JobRadar não lê este site desde esse dia: abre a vaga para ver se ainda está publicada.": "JobRadar hasn't read this site since then: open the job to see if it's still listed.",
   "Descrição": "Description",
   "Sem descrição. Abre a vaga para ver os detalhes.": "No description. Open the job to see the details.",
   "Notas (ex.: enviei o CV a 30/10, contacto da recrutadora…)": "Notes (e.g. sent my CV on 30/10, the recruiter's contact…)",
@@ -214,6 +284,26 @@ const EN = {
   "Rejeitadas": "Rejected",
   "Sem resposta": "No reply yet",
   "Taxa de resposta": "Reply rate",
+  "Estatísticas": "Statistics",
+  "Como correm as tuas candidaturas": "How your applications are going",
+  "Até onde chegaram": "How far they got",
+  "Enviadas": "Sent",
+  "Com resposta": "Answered",
+  "Resposta é uma rejeição, uma entrevista ou um pedido de informação: o «recebemos a tua candidatura» automático não conta. Uma entrevista conta mesmo que depois te rejeitem.":
+    "An answer is a rejection, an interview or a question: the automatic “we got your application” doesn't count. An interview counts even if you are rejected later.",
+  "Metade das respostas chegou em {n} dias ou menos.": "Half of the answers came within {n} days.",
+  "Metade das respostas chegou até ao dia seguinte.": "Half of the answers came by the next day.",
+  "Como estão agora": "Where they stand now",
+  "Sem resposta há mais de {n} dias": "No reply for over {n} days",
+  "Sem data": "No date",
+  "Enviadas por semana": "Sent each week",
+  "Semana de {date}: {n}": "Week of {date}: {n}",
+  "esta semana": "this week",
+  "Onde te respondem": "Who answers you",
+  "Outros sites": "Other sites",
+  "{n} de {total}": "{n} of {total}",
+  "Não entram as que a app só conhece pelo teu email ({n}), porque ele não diz em que site foram.":
+    "The ones the app only knows from your email ({n}) are left out, because it doesn't say which site they were on.",
   "Sem resposta há {n} dias: escrever follow-up": "No reply for {n} days: write a follow-up",
   "Guardada há {n} dias: escrever a candidatura": "Saved {n} days ago: write the application",
   "1 vaga com pouco encaixe escondida": "1 job with a low score hidden",
@@ -401,7 +491,15 @@ const EN = {
   "Não foi possível guardar o perfil: {error}": "Couldn't save the profile: {error}",
   "Não foi possível abrir o perfil: {error}": "Couldn't open the profile: {error}",
   "O CV tem mais de 5 MB.": "The CV is larger than 5 MB.",
-  // ⚡ triage: the new jobs one at a time
+  // ⚡ triage: the new jobs, or the saved ones, one at a time
+  "{n} guardadas para rever": "{n} saved jobs to review",
+  "Rever uma a uma": "Review one by one",
+  "★ Manter": "★ Keep",
+  "1 guardada já não está publicada": "1 saved job is no longer listed",
+  "{n} guardadas já não estão publicadas": "{n} saved jobs are no longer listed",
+  "Tirar das Guardadas": "Remove from Saved",
+  "1 vaga saiu das Guardadas. Se voltar a ser publicada, aparece nas Novas.": "1 job left Saved. If it's posted again, it shows up in New.",
+  "{n} vagas saíram das Guardadas. Se voltarem a ser publicadas, aparecem nas Novas.": "{n} jobs left Saved. If they're posted again, they show up in New.",
   "{n} vagas novas por decidir": "{n} new jobs to decide on",
   "Triagem rápida": "Quick triage",
   "Triagem": "Triage",
@@ -870,7 +968,7 @@ const CountUp = {
 
 // a burst of colour where something good happened (★ saved, ✓ applied, 🎤 interview), and confetti rain
 // over the whole screen for an offer 🏆. Plain elements with CSS animations, gone after a second or two.
-const CONFETTI = ["#5fc39c", "#ffd166", "#a6f3d4", "#ef7a70", "#7cc4ff", "#c9a7ff"];
+const CONFETTI = ["#7fa8ff", "#ffd166", "#4fd8c4", "#ff8a80", "#6ddc8b", "#bba8ff"];
 function celebrate(x, y, kind = "burst") {
   if (motionOff()) return;
   const layer = document.createElement("div");
@@ -1022,6 +1120,7 @@ createApp({
       follow: { open: false, company: "", busy: false, saving: false, followed: false, found: [], error: "" },
       justFollowed: [],
       marketOpen: false,
+      statsOpen: false,
       market: { jobs: 0, skills: [] },
       marketMissingOnly: false,
       profileOpen: false,
@@ -1037,7 +1136,7 @@ createApp({
       toastAction: null, // the Undo of the message on screen, when it has one
       showWeak: false, // the new jobs with a low score (below scoring.WEAK), which wait behind a line
       showOld: false, // the new jobs seen more than OLD_DAYS ago, behind a line of their own
-      // ⚡ triage: the new jobs one at a time; history: what was decided, for Undo; dx: how far a finger dragged the card
+      // ⚡ triage: jobs one at a time; history: what was decided and the status before, for Undo; dx: how far a finger dragged the card
       triage: { open: false, queue: [], index: 0, history: [], dir: "", dx: 0, startX: null },
       // Bliss, the assistant: job is the one the conversation is about ({uid, title}); area is for the first suggestion
       bliss: { open: false, messages: loadBliss(), busy: false, job: null, about: false, area: "", draft: "",
@@ -1061,7 +1160,7 @@ createApp({
     // a window is open: Bliss's button steps aside
     anyModal() {
       return this.sourcesOpen || this.settingsOpen || this.addOpen || this.keysOpen || this.follow.open ||
-        this.marketOpen || this.profileOpen || this.triage.open || this.pagesOpen;
+        this.marketOpen || this.statsOpen || this.profileOpen || this.triage.open || this.pagesOpen;
     },
     // 📌 the "Save to JobRadar" bookmark for this JobRadar (its address: the port, on a phone too; the folder
     // when it isn't served at the root, as the live demo)
@@ -1250,6 +1349,13 @@ createApp({
       return this.visible.filter((j) => j.status === "nova" && j.active && !this.hidden(j))
         .sort((a, b) => b.score - a.score);
     },
+    // the saved jobs: the open ones have a triage too, the closed ones leave the list together
+    savedOpen() {
+      return this.jobs.filter((j) => j.status === "guardada" && j.active).sort((a, b) => b.score - a.score);
+    },
+    savedClosed() {
+      return this.jobs.filter((j) => j.status === "guardada" && !j.active);
+    },
     triageJob() {
       return this.triage.queue[this.triage.index] || null;
     },
@@ -1257,19 +1363,43 @@ createApp({
       const n = (status) => this.triage.history.filter((h) => h.status === status).length;
       return { saved: n("guardada"), discarded: n("descartada"), applied: n("candidatei"), skipped: n(null) };
     },
+    appStats() {
+      return applicationStats(this.jobs, this.mail.conversations);
+    },
     // the Applications tab's summary: how your applications went
     stats() {
-      const applied = this.jobs.filter((j) => APPLIED.includes(j.status));
-      const n = (status) => applied.filter((j) => j.status === status).length;
-      const replied = applied.length - n("candidatei");
+      const s = this.appStats;
       return [
-        { label: this.t("Candidaturas"), value: applied.length },
-        { label: this.t("Entrevistas"), value: n("entrevista") },
-        { label: this.t("Ofertas"), value: n("oferta") },
-        { label: this.t("Rejeitadas"), value: n("rejeitada") },
-        { label: this.t("Sem resposta"), value: n("candidatei") },
-        { label: this.t("Taxa de resposta"), value: applied.length ? Math.round((100 * replied) / applied.length) + "%" : "–" },
+        { label: this.t("Candidaturas"), value: s.sent },
+        { label: this.t("Entrevistas"), value: s.interviews },
+        { label: this.t("Ofertas"), value: s.offers },
+        { label: this.t("Rejeitadas"), value: s.rejected },
+        { label: this.t("Sem resposta"), value: s.sent - s.replied },
+        { label: this.t("Taxa de resposta"), value: this.share(s.replied) },
       ];
+    },
+    // 📈 the window: how far they got, and where they stand now
+    statsReached() {
+      const s = this.appStats;
+      return [
+        { label: this.t("Enviadas"), value: s.sent },
+        { label: this.t("Com resposta"), value: s.replied },
+        { label: this.t("Entrevista"), value: s.interviews },
+        { label: this.t("Oferta"), value: s.offers },
+      ];
+    },
+    statsNow() {
+      const s = this.appStats;
+      return [
+        { label: this.t("Rejeitadas"), value: s.rejected },
+        { label: this.t("Em análise"), value: s.waiting },
+        { label: this.t("Sem resposta há mais de {n} dias", { n: SILENT_DAYS }), value: s.silent },
+        { label: this.t("À tua espera"), value: s.yours },
+        { label: this.t("Sem data"), value: s.undated },
+      ].filter((x) => x.value);
+    },
+    statsBusiest() {
+      return Math.max(...this.appStats.weeks.map((w) => w.sent));
     },
   },
 
@@ -1467,7 +1597,8 @@ createApp({
       }
     },
 
-    async setStatus(job, status) {
+    // the status a job already has takes it back. undo: putting a job back isn't news, so no burst of colour
+    async setStatus(job, status, undo = false) {
       const off = APPLIED.includes(status) && status !== "candidatei" ? "candidatei" : "nova";
       const next = job.status === status ? off : status;
       const previous = job.status;
@@ -1480,15 +1611,16 @@ createApp({
         });
         job.applied_at = saved.applied_at;
         job.saved_at = saved.saved_at;
-        if (next !== previous) this.cheer(job, next);
+        job.interviewed_at = saved.interviewed_at;
+        if (next !== previous && !undo) this.cheer(job, next);
       } catch (e) {
         job.status = previous;
         this.showToast(this.t("Não foi possível guardar: {error}", { error: e.message }));
       }
     },
 
-    openTriage() {
-      this.triage = { open: true, queue: [...this.triageJobs], index: 0, history: [], dir: "", dx: 0, startX: null };
+    openTriage(jobs) {
+      this.triage = { open: true, queue: [...jobs], index: 0, history: [], dir: "", dx: 0, startX: null };
       this.$nextTick(() => this.$refs.triage && this.$refs.triage.focus());
     },
 
@@ -1497,16 +1629,17 @@ createApp({
       if (tab) this.tab = tab;
     },
 
-    // the job on screen: "guardada", "descartada" or "candidatei"; null skips it (it stays new)
+    // the job on screen: "guardada", "descartada" or "candidatei"; null skips it (it stays as it was)
     decide(status) {
       const tr = this.triage;
       const job = this.triageJob;
       if (!job) return;
       tr.dir = status === "descartada" ? "left" : status ? "right" : "up";
       tr.dx = 0;
-      tr.history.push({ job, status });
+      const before = job.status;
+      tr.history.push({ job, status, before });
       tr.index++;
-      if (status) this.setStatus(job, status);
+      if (status && status !== before) this.setStatus(job, status); // keeping a saved job changes nothing
       // the last one: a burst for a finished triage
       if (tr.index >= tr.queue.length) setTimeout(() => celebrate(innerWidth / 2, innerHeight / 2.4, "big"), 250);
     },
@@ -1515,10 +1648,20 @@ createApp({
       const tr = this.triage;
       const last = tr.history.pop();
       if (!last) return;
-      // the same status again puts the job back in New (setStatus toggles)
-      if (last.status && last.job.status === last.status) this.setStatus(last.job, last.status);
+      if (last.status !== last.before && last.job.status === last.status) this.setStatus(last.job, last.before, true);
       tr.dir = "back";
       tr.index--;
+    },
+
+    // the saved jobs that closed go back to New, out of sight while closed, and not to Discarded: a job posted again
+    // takes the old one's status, and the discarded ones teach the AI what you don't want
+    async clearClosed() {
+      const closed = this.savedClosed;
+      await Promise.all(closed.map((j) => this.setStatus(j, "nova")));
+      if (closed.some((j) => j.status !== "nova")) return; // setStatus said which error
+      const undo = () => Promise.all(closed.filter((j) => j.status === "nova").map((j) => this.setStatus(j, "guardada", true)));
+      this.showToast(closed.length === 1 ? this.t("1 vaga saiu das Guardadas. Se voltar a ser publicada, aparece nas Novas.")
+        : this.t("{n} vagas saíram das Guardadas. Se voltarem a ser publicadas, aparecem nas Novas.", { n: closed.length }), undo);
     },
 
     triageKey(e) {
@@ -1583,6 +1726,11 @@ createApp({
       } finally {
         job[kind + "Busy"] = false;
       }
+    },
+
+    // out of all the applications sent
+    share(n) {
+      return this.appStats.sent ? Math.round((100 * n) / this.appStats.sent) + "%" : "–";
     },
 
     tabOf(job) {
@@ -2405,7 +2553,7 @@ createApp({
           body: JSON.stringify({ messages: history, job: this.bliss.job && this.bliss.job.uid, auto: this.bliss.auto }),
         });
         for (const j of out.jobs) if (!this.jobs.some((x) => x.uid === j.uid)) this.jobs.push(j);
-        this.bliss.messages.push({ role: "bliss", text: out.text, jobs: out.jobs.map((j) => j.uid) });
+        this.bliss.messages.push({ role: "bliss", text: out.text, jobs: out.jobs.map((j) => j.uid), quotes: out.quotes || [] });
         said = this.bliss.messages[this.bliss.messages.length - 1]; // the list's own copy, as speaking compares it
         // each action is a card of its own: Confirm, or done at once with Undo
         for (const action of out.actions || []) {
@@ -2930,6 +3078,11 @@ createApp({
 
     blissJobs(m) {
       return (m.jobs || []).map((uid) => this.jobs.find((j) => j.uid === uid)).filter(Boolean);
+    },
+
+    blissQuotes(m) {
+      return (m.quotes || []).map((q) => ({ ...q, job: this.jobs.find((j) => j.uid === q.uid) })).filter((q) => q.job)
+        .map((q) => ({ ...q, from: [q.job.title, q.job.company].filter(Boolean).join(" · ") }));
     },
 
     // a job card in the chat: the job in the list, with its description open
