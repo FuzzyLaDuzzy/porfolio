@@ -618,6 +618,19 @@ export default function Home() {
     }
   };
 
+  // A link to one project (…/#dqvouch): the browser sets off for the card before the page is in the visitor's
+  // language, and while the card is still coming in, so it would stop a little off. This goes to the card's own
+  // place (offsetTop leaves the entrance's movement out). Not on a reload or going back: those keep their place
+  useEffect(() => {
+    if (!mounted) return; // set together with the language: from here on the texts are the final ones
+    const card = document.getElementById(window.location.hash.slice(1));
+    const visit = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (!card || visit?.type !== "navigate") return;
+    let top = -parseFloat(getComputedStyle(card).scrollMarginTop);
+    for (let el: HTMLElement | null = card; el; el = el.offsetParent as HTMLElement | null) top += el.offsetTop;
+    window.scrollTo(0, top);
+  }, [mounted]);
+
   // The theme is <html data-theme> (globals.css). layout.tsx puts the remembered one there before the page is
   // drawn, so React keeps no copy of it; a phone's browser bar takes the page's color
   const paintBrowserBar = () => {

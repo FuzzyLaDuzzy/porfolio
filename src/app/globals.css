@@ -56,15 +56,11 @@
 /* Big screens: from 1920px wide everything grows with the window, up to 25% more at 2560px (a 27" 1440p monitor).
    Tailwind measures in rem, so this one size carries the text, the spaces and the widths */
 html {
-  scroll-behavior: smooth;
   font-size: clamp(100%, 0.25rem + 0.625vw, 125%);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-}
+/* No scroll-behavior: smooth here: the buttons of page.tsx ask for it themselves, and with it a link to a project
+   (…/#dqvouch) would travel down the whole page and miss the card */
 
 /* The first screen comes in with CSS, not JavaScript: it starts as soon as the page is drawn instead of
    waiting for the scripts. Each element says where it comes from and when (page.tsx, enter()) */
