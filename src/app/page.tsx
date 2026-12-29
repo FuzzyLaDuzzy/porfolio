@@ -41,15 +41,18 @@ const reveal = { once: true, margin: "0px 0px 10% 0px" } as const;
 
 /* ---------- shared styles ---------- */
 
+// A white icon inside a pillButton (with `group`): the button's background flips under the mouse, and with the theme
+const whiteIcon = "group-hover:invert group-active:invert light:invert light:group-hover:invert-0 light:group-active:invert-0";
+
 const pillButton =
-  "inline-flex items-center justify-center gap-2 bg-black/70 text-white border border-white/30 rounded-full backdrop-blur-sm transition-colors duration-300 hover:bg-white hover:text-black active:bg-white active:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "inline-flex items-center justify-center gap-2 bg-paper/70 text-ink border border-ink/30 rounded-full backdrop-blur-sm transition-colors duration-300 hover:bg-ink hover:text-paper active:bg-ink active:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 const solidButton =
-  "inline-flex items-center justify-center gap-2 bg-white text-black border border-white rounded-full transition-colors duration-300 hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  "inline-flex items-center justify-center gap-2 bg-ink text-paper border border-ink rounded-full transition-colors duration-300 hover:bg-ink/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 // spotlight: the light that follows the mouse (globals.css)
 const cardClass =
-  "spotlight relative border border-white/10 p-5 sm:p-6 rounded-xl bg-black/70 backdrop-blur-sm text-white shadow-lg transition-all duration-300 hover:border-white/30 hover:shadow-2xl hover:shadow-black/40";
+  "spotlight relative border border-ink/10 p-5 sm:p-6 rounded-xl bg-paper/70 backdrop-blur-sm text-ink shadow-lg transition-all duration-300 hover:border-ink/30 hover:shadow-2xl hover:shadow-black/40 light:hover:shadow-black/10";
 
 // The smaller course projects go in a compact list under the cards
 const mainProjects = projects.filter((project) => !project.academic);
@@ -84,10 +87,10 @@ type SectionId = (typeof SECTION_IDS)[number];
 function SectionHeading({ title }: { title: string }) {
   return (
     <div className="flex flex-col items-center mb-6">
-      <h2 className="text-2xl sm:text-3xl font-semibold text-white">{title}</h2>
+      <h2 className="text-2xl sm:text-3xl font-semibold text-ink">{title}</h2>
       <motion.span
-        initial={{ width: 0 }}
-        whileInView={{ width: 48 }}
+        initial={{ width: "0rem" }}
+        whileInView={{ width: "3rem" }}
         viewport={{ once: true }}
         transition={{ duration: 0.45, delay: 0.05, ease: "easeOut" }}
         className="h-0.5 bg-accent mt-2 rounded-full"
@@ -122,6 +125,21 @@ function Section({
   );
 }
 
+// Copies a text and says so for a moment
+function useCopy() {
+  const [done, setDone] = useState(false);
+  const copy = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setDone(true);
+      setTimeout(() => setDone(false), 1800);
+    } catch {
+      /* clipboard unavailable — ignore */
+    }
+  };
+  return [done, copy] as const;
+}
+
 function CopyButton({
   value,
   label,
@@ -133,24 +151,35 @@ function CopyButton({
   doneLabel: string;
   className?: string;
 }) {
-  const [done, setDone] = useState(false);
+  const [done, copy] = useCopy();
   return (
-    <button
-      type="button"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setDone(true);
-          setTimeout(() => setDone(false), 1800);
-        } catch {
-          /* clipboard unavailable — ignore */
-        }
-      }}
-      className={`${pillButton} ${className} shrink-0`}
-      aria-live="polite"
-    >
+    <button type="button" onClick={() => copy(value)} className={`${pillButton} ${className} shrink-0`} aria-live="polite">
       {done ? doneLabel : label}
     </button>
+  );
+}
+
+// Copies the address of one project (…/#dqvouch), to send someone straight to it. It's a real link, so the
+// browser's own ways (new tab, right-click, no clipboard) work too
+function ProjectLink({ id, label, doneLabel }: { id: string; label: string; doneLabel: string }) {
+  const [done, copy] = useCopy();
+  return (
+    <a
+      href={`#${id}`}
+      aria-label={label}
+      title={done ? doneLabel : label}
+      onClick={(e) => {
+        if (!navigator.clipboard || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        copy(e.currentTarget.href);
+      }}
+      className={`ml-auto self-start shrink-0 grid place-items-center w-7 h-7 rounded-full transition-colors hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-ink ${done ? "text-accent" : "text-gray-400 hover:text-ink"}`}
+    >
+      <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+        <path d={done ? "m5 12 5 5 9-10" : "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"} />
+      </svg>
+      <span role="status" className="sr-only">{done ? doneLabel : ""}</span>
+    </a>
   );
 }
 
@@ -200,7 +229,7 @@ type ProjectVideoProps = {
 // Two arrows out (enlarge) or in (back to the card)
 function ExpandIcon({ inward = false }: { inward?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {inward ? (
         <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
       ) : (
@@ -272,7 +301,7 @@ function ProjectVideo({ src, poster, label, enlargeLabel, closeLabel, reduceMoti
     <>
       <video
         ref={ref}
-        className={`border border-white/10 bg-black cursor-zoom-in ${className}`}
+        className={`border border-ink/10 bg-black cursor-zoom-in ${className}`}
         src={asset(src)}
         poster={asset(poster)}
         muted
@@ -397,11 +426,11 @@ function Parallax({ reduceMotion, className, children }: { reduceMotion: boolean
 
 /* ---------- dqvouch's seven stages: one lane per actor, and a line that passes the work between them ---------- */
 
-// the model, the code and the person, with the colors and icons dqvouch itself uses for them
+// the model, the code and the person, with the colors (globals.css) and icons dqvouch itself uses for them
 const flowActors = [
-  { lane: 14, color: "#ab8dff", icon: "M12 3c.9 4.4 3.6 7.1 8 8-4.4.9-7.1 3.6-8 8-.9-4.4-3.6-7.1-8-8 4.4-.9 7.1-3.6 8-8z" },
-  { lane: 42, color: "#3fcbb5", icon: "M8 7 3 12l5 5M16 7l5 5-5 5M13.5 5l-3 14" },
-  { lane: 70, color: "#f2a65e", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
+  { lane: 14, color: "var(--flow-model)", icon: "M12 3c.9 4.4 3.6 7.1 8 8-4.4.9-7.1 3.6-8 8-.9-4.4-3.6-7.1-8-8 4.4-.9 7.1-3.6 8-8z" },
+  { lane: 42, color: "var(--flow-code)", icon: "M8 7 3 12l5 5M16 7l5 5-5 5M13.5 5l-3 14" },
+  { lane: 70, color: "var(--flow-person)", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
 ];
 // the line's stops, as [actor, stage]. In the fifth stage the model proposes and the code checks
 const flowStops = [[1, 0], [0, 1], [1, 2], [0, 3], [0, 4], [1, 4], [2, 5], [1, 6]];
@@ -431,7 +460,7 @@ function DqvouchFlow({ flow, wide = false }: { flow: Flow; wide?: boolean }) {
               <path d={flowActors[i].icon} />
             </svg>
             <span>
-              <span className="font-semibold text-white">{name}</span> {does}
+              <span className="font-semibold text-ink">{name}</span> {does}
             </span>
           </li>
         ))}
@@ -443,8 +472,8 @@ function DqvouchFlow({ flow, wide = false }: { flow: Flow; wide?: boolean }) {
           fill="none"
           className={wide ? "w-full" : "w-[5.25rem] h-[26.25rem] shrink-0"}
         >
-          <path d={line} stroke="white" strokeOpacity={0.12} strokeWidth={1.5} />
-          <path d={line} pathLength={1} strokeDasharray={1} stroke="white" strokeOpacity={0.55} strokeWidth={1.5} className="flow-line" />
+          <path d={line} stroke="var(--ink)" strokeOpacity={0.12} strokeWidth={1.5} />
+          <path d={line} pathLength={1} strokeDasharray={1} stroke="var(--ink)" strokeOpacity={0.55} strokeWidth={1.5} className="flow-line" />
           {flowStops.map(([actor], i) => (
             <g key={i} transform={`translate(${points[i][0]} ${points[i][1]})`}>
               <circle r={11} fill="var(--background)" />
@@ -462,7 +491,7 @@ function DqvouchFlow({ flow, wide = false }: { flow: Flow; wide?: boolean }) {
               className={`flow-stop pt-1 ${wide ? "pr-4" : "h-[3.75rem]"}`}
               style={{ "--stop": flowStops.findIndex((stop) => stop[1] === stage) } as React.CSSProperties}
             >
-              <p className="text-sm leading-5 font-semibold text-white">
+              <p className="text-sm leading-5 font-semibold text-ink">
                 {name}
                 <span className="sr-only"> ({flowStops.filter((stop) => stop[1] === stage).map((stop) => flow.who[stop[0]][0]).join(" + ")})</span>
               </p>
@@ -589,6 +618,23 @@ export default function Home() {
     }
   };
 
+  // The theme is <html data-theme> (globals.css). layout.tsx puts the remembered one there before the page is
+  // drawn, so React keeps no copy of it; a phone's browser bar takes the page's color
+  const paintBrowserBar = () => {
+    const color = getComputedStyle(document.documentElement).getPropertyValue("--background");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
+  };
+  useEffect(paintBrowserBar, []);
+
+  const toggleTheme = () => {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    paintBrowserBar();
+    try {
+      localStorage.setItem("theme", next);
+    } catch {}
+  };
+
   // Nav background on scroll + highlight the section in view: the last one whose top has
   // passed a line just under the bar. Near the end of the page the line slides down to the
   // bottom of the screen, so the last short sections, which can't scroll up to the bar,
@@ -598,7 +644,9 @@ export default function Home() {
       setScrolled(window.scrollY > 24);
       if (navClicked.current) return;
       const toBottom = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
-      const line = 120 + Math.max(0, window.innerHeight - 120 - toBottom);
+      // lower than where a nav click leaves a section's top (scroll-mt-24: 96px, 120px on a big screen)
+      const underBar = 150;
+      const line = underBar + Math.max(0, window.innerHeight - underBar - toBottom);
       let current: SectionId | null = null;
       for (const id of SECTION_IDS) {
         const top = document.getElementById(id)?.getBoundingClientRect().top;
@@ -660,8 +708,8 @@ export default function Home() {
   const navItems = SECTION_IDS.map((id) => ({ id, label: t.nav[id] }));
 
   const socials = [
-    { href: links.github, icon: "/github.png", label: "GitHub", invert: true },
-    { href: links.linkedin, icon: "/linkedin2.png", label: "LinkedIn" },
+    { href: links.github, icon: "/github.png", label: "GitHub", tint: "invert light:invert-0" },
+    { href: links.linkedin, icon: "/linkedin2.png", label: "LinkedIn", tint: "light:invert light:mix-blend-screen" },
   ];
 
   return (
@@ -669,7 +717,7 @@ export default function Home() {
       {/* Skip link for keyboard users */}
       <a
         href="#about"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:bg-white focus:text-black focus:px-4 focus:py-2 focus:rounded-md"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:bg-ink focus:text-paper focus:px-4 focus:py-2 focus:rounded-md"
       >
         Skip to content
       </a>
@@ -683,7 +731,7 @@ export default function Home() {
 
       {/* Background: the still image at once; the moving one (a 3.8 MB video) only once the page has loaded,
           so it never competes with the page's own files, and never on a slow connection or in data saver mode */}
-      <div className="fixed inset-0 -z-10 overflow-hidden opacity-30" aria-hidden>
+      <div className="fixed inset-0 -z-10 overflow-hidden opacity-30 light:invert" aria-hidden>
         <Image src={asset("/wavy-poster.jpg")} alt="" fill className="object-cover" />
         {backgroundVideo && (
           <video
@@ -697,18 +745,18 @@ export default function Home() {
           />
         )}
       </div>
-      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-black/10 via-black/30 to-black/60" aria-hidden />
+      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-paper/10 via-paper/30 to-paper/60" aria-hidden />
 
       {/* ---------- Top navigation ---------- */}
       <header
         className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
-          scrolled ? "bg-black/60 backdrop-blur-md border-b border-white/10" : "bg-transparent"
+          scrolled ? "bg-paper/60 backdrop-blur-md border-b border-ink/10" : "bg-transparent"
         }`}
       >
         <nav className="max-w-5xl mx-auto flex items-center justify-between px-4 sm:px-8 h-16" aria-label="Main">
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" })}
-            className="font-semibold tracking-tight text-white text-lg"
+            className="font-semibold tracking-tight text-ink text-lg"
           >
             FS<span className="text-accent">.</span>
           </button>
@@ -720,7 +768,7 @@ export default function Home() {
                 <button
                   onClick={() => scrollTo(item.id)}
                   className={`text-sm transition-colors ${
-                    active === item.id ? "text-white" : "text-gray-400 hover:text-white"
+                    active === item.id ? "text-ink" : "text-gray-400 hover:text-ink"
                   }`}
                 >
                   {item.label}
@@ -739,6 +787,21 @@ export default function Home() {
           </ul>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              aria-label={t.switchTheme}
+              title={t.switchTheme}
+              className={`${pillButton} w-9 h-9`}
+            >
+              {/* the theme it switches to: the sun while it's dark, the moon while it's light */}
+              <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                <g className="light:hidden">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                </g>
+                <path className="hidden light:inline" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />
+              </svg>
+            </button>
             <button
               onClick={toggleLanguage}
               aria-label={t.switchLangLabel}
@@ -770,7 +833,7 @@ export default function Home() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="md:hidden fixed inset-0 top-16 bg-black/95 backdrop-blur-md text-white flex flex-col items-center justify-center z-40"
+            className="md:hidden fixed inset-0 top-16 bg-paper/95 backdrop-blur-md text-ink flex flex-col items-center justify-center z-40"
           >
             <motion.ul
               variants={staggerContainer}
@@ -827,7 +890,7 @@ export default function Home() {
             {t.openToWork}
           </span>
 
-          <h1 aria-label={t.name} className="text-4xl sm:text-6xl font-bold text-white tracking-tight">
+          <h1 aria-label={t.name} className="text-4xl sm:text-6xl font-bold text-ink tracking-tight">
             <RevealName name={t.name} />
           </h1>
 
@@ -872,9 +935,9 @@ export default function Home() {
                 title={s.label}
                 whileHover={{ scale: 1.12, y: -2 }}
                 whileTap={{ scale: 0.9 }}
-                className="w-10 h-10 flex items-center justify-center rounded-full bg-white/90 hover:bg-white transition-colors"
+                className="w-10 h-10 flex items-center justify-center rounded-full bg-ink/90 hover:bg-ink transition-colors"
               >
-                <Image src={asset(s.icon)} alt="" width={22} height={22} className={s.invert ? "invert" : ""} />
+                <Image src={asset(s.icon)} alt="" width={22} height={22} className={`w-[1.375rem] h-[1.375rem] ${s.tint}`} />
               </motion.a>
             ))}
           </div>
@@ -882,10 +945,10 @@ export default function Home() {
           <button
             onClick={() => scrollTo("about")}
             aria-label={t.nav.about}
-            className="hero-in mt-6 text-white/50 hover:text-white transition-colors"
+            className="hero-in mt-6 text-ink/50 hover:text-ink transition-colors"
             style={enter(1)}
           >
-            <svg className="nudge" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg className="nudge w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
@@ -934,7 +997,7 @@ export default function Home() {
                               alt=""
                               width={16}
                               height={16}
-                              className={`w-4 h-4 object-contain ${skill.mono ? "group-hover:invert group-active:invert" : ""}`}
+                              className={`w-4 h-4 object-contain ${skill.mono ? whiteIcon : ""}`}
                             />
                           ))}
                         </span>
@@ -963,8 +1026,8 @@ export default function Home() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setTech(name)}
-                className={`relative rounded-full border px-3 py-1 text-xs transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                  on ? "border-accent text-black" : "border-white/20 bg-black/50 text-gray-300 hover:border-white/50 hover:text-white"
+                className={`relative rounded-full border px-3 py-1 text-xs transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                  on ? "border-accent text-paper" : "border-ink/20 bg-paper/50 text-gray-300 hover:border-ink/50 hover:text-ink"
                 }`}
               >
                 {/* the white background slides over to the picked chip */}
@@ -998,9 +1061,10 @@ export default function Home() {
             return (
               <motion.article
                 key={project.key}
+                id={project.key}
                 variants={staggerItem}
                 whileHover={{ y: -6 }}
-                className={`${cardClass} flex flex-col justify-between ${tech !== null && !faded ? "border-accent/60!" : ""} ${
+                className={`${cardClass} scroll-mt-24 target:border-accent/60 flex flex-col justify-between ${tech !== null && !faded ? "border-accent/60!" : ""} ${
                   !video ? (aloneInRow.has(project.key) ? "md:col-span-2" : "") : `md:col-span-2 md:grid md:gap-6 ${video.shape === "phone" ? "md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : "md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"} ${split ? "md:grid-rows-[auto_1fr]" : ""}`
                 }`}
               >
@@ -1011,7 +1075,7 @@ export default function Home() {
                     reduceMotion={reduceMotion}
                     className={`relative mb-5 md:mb-0 ${fade} ${split ? "md:col-start-1 md:row-start-1" : ""} ${
                       video.shape === "phone"
-                        ? "aspect-[4/5] min-h-0 overflow-hidden flex justify-center rounded-lg border border-white/10 bg-gradient-to-b from-accent/15 via-white/5 to-transparent py-3"
+                        ? "aspect-[4/5] min-h-0 overflow-hidden flex justify-center rounded-lg border border-ink/10 bg-gradient-to-b from-accent/15 via-ink/5 to-transparent py-3"
                         : "md:self-start"
                     }`}
                   >
@@ -1036,29 +1100,30 @@ export default function Home() {
                 <div className={`flex flex-1 flex-col justify-between ${split ? "md:contents" : ""}`}>
                 <div className={`${fade} ${split ? "md:col-start-2 md:row-start-1 md:row-span-2" : ""}`}>
                   <div className="flex items-baseline gap-2 mb-3">
-                    <span className="text-xs font-mono text-white/40">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="text-xs font-mono text-ink/40 light:text-ink/60">{String(index + 1).padStart(2, "0")}</span>
                     <h3 className="font-semibold text-lg leading-snug">{p.title}</h3>
+                    <ProjectLink id={project.key} label={`${t.copyLink}: ${p.title}`} doneLabel={t.copied} />
                   </div>
                   <ul className="flex flex-wrap gap-1.5 mb-4">
                     {project.tags.map((tag) => (
                       <li
                         key={tag}
-                        className="text-[11px] uppercase tracking-wide bg-white/5 border border-white/15 text-gray-300 px-2 py-0.5 rounded-full"
+                        className="text-[0.6875rem] uppercase tracking-wide bg-ink/5 border border-ink/15 text-gray-300 px-2 py-0.5 rounded-full"
                       >
                         {tag}
                       </li>
                     ))}
                   </ul>
-                  <div className="w-full h-px bg-white/10 mb-4" />
+                  <div className="w-full h-px bg-ink/10 mb-4" />
                   <p className="text-gray-100 leading-relaxed mb-3">{p.summary}</p>
-                  <ul className="text-gray-300 text-sm leading-relaxed space-y-2 list-disc pl-4 marker:text-white/30">
+                  <ul className="text-gray-300 text-sm leading-relaxed space-y-2 list-disc pl-4 marker:text-ink/30">
                     {p.points.map((line, i) => (
                       <li key={i}>{line}</li>
                     ))}
                   </ul>
                   {p.desc && (
                     <details className="more group/more mt-3">
-                      <summary className="inline-flex items-center gap-1.5 py-1 text-sm text-accent-soft cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                      <summary className="inline-flex items-center gap-1.5 py-1 text-sm text-accent-soft cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
                         <span className="group-open/more:hidden">{t.readMore}</span>
                         <span className="hidden group-open/more:inline">{t.readLess}</span>
                         <span className="sr-only">: {p.title}</span>
@@ -1081,12 +1146,12 @@ export default function Home() {
                   {project.stats && (
                     <dl className={`grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 ${split ? "md:mt-0" : ""}`}>
                       {project.stats.map((stat) => (
-                        <div key={stat.label} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                        <div key={stat.label} className="rounded-lg border border-ink/10 bg-ink/5 px-3 py-2">
                           <dt className="sr-only">{t.stats[stat.label]}</dt>
-                          <dd className="text-2xl font-semibold text-white">
+                          <dd className="text-2xl font-semibold text-ink">
                             <CountUp value={stat.value} suffix={stat.suffix} reduceMotion={reduceMotion} />
                           </dd>
-                          <dd aria-hidden className="text-[11px] uppercase tracking-wide text-gray-400">{t.stats[stat.label]}</dd>
+                          <dd aria-hidden className="text-[0.6875rem] uppercase tracking-wide text-gray-400">{t.stats[stat.label]}</dd>
                         </div>
                       ))}
                     </dl>
@@ -1099,7 +1164,7 @@ export default function Home() {
                       rel="noopener noreferrer"
                       className={`${pillButton} px-4 py-2 text-sm w-full sm:w-auto group`}
                     >
-                      <Image src={asset("/github.png")} alt="" width={14} height={14} />
+                      <Image src={asset("/github.png")} alt="" width={14} height={14} className={`w-3.5 h-3.5 ${whiteIcon}`} />
                       {t.seeCode}
                       <span className="transition-transform group-hover:translate-x-0.5">→</span>
                     </a>
@@ -1138,7 +1203,7 @@ export default function Home() {
                 {/* on wide screens the diagram takes a row of its own, shown while "Read more" is open (globals.css) */}
                 {p.flow && (
                   <div className="flow-wide col-span-2">
-                    <div className={`border-t border-white/10 pt-6 ${fade}`}>
+                    <div className={`border-t border-ink/10 pt-6 ${fade}`}>
                       <DqvouchFlow flow={p.flow} wide />
                     </div>
                   </div>
@@ -1151,15 +1216,16 @@ export default function Home() {
         {/* the smaller course projects: one line each, so the cards above carry the page */}
         {academicProjects.length > 0 && (
           <div className={`${cardClass} mt-6`}>
-            <h3 className="text-xs font-mono uppercase tracking-wide text-white/50 mb-4">{t.moreProjects}</h3>
-            <ul className="divide-y divide-white/10">
+            <h3 className="text-xs font-mono uppercase tracking-wide text-gray-400 mb-4">{t.moreProjects}</h3>
+            <ul className="divide-y divide-ink/10">
               {academicProjects.map((project) => {
                 const p = t.projects[project.key];
                 const faded = tech !== null && !project.tags.includes(tech);
                 return (
                   <li
                     key={project.key}
-                    className={`py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 transition-opacity duration-500 ${faded ? "opacity-25" : ""}`}
+                    id={project.key}
+                    className={`scroll-mt-24 py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 transition-opacity duration-500 ${faded ? "opacity-25" : ""}`}
                   >
                     <div>
                       <h4 className="font-semibold">{p.title}</h4>
@@ -1168,7 +1234,7 @@ export default function Home() {
                         {project.tags.map((tag) => (
                           <li
                             key={tag}
-                            className="text-[11px] uppercase tracking-wide bg-white/5 border border-white/15 text-gray-300 px-2 py-0.5 rounded-full"
+                            className="text-[0.6875rem] uppercase tracking-wide bg-ink/5 border border-ink/15 text-gray-300 px-2 py-0.5 rounded-full"
                           >
                             {tag}
                           </li>
@@ -1182,7 +1248,7 @@ export default function Home() {
                         rel="noopener noreferrer"
                         className={`${pillButton} px-4 py-2 text-sm w-full sm:w-auto shrink-0 group`}
                       >
-                        <Image src={asset("/github.png")} alt="" width={14} height={14} />
+                        <Image src={asset("/github.png")} alt="" width={14} height={14} className={`w-3.5 h-3.5 ${whiteIcon}`} />
                         {t.seeCode}
                         <span className="transition-transform group-hover:translate-x-0.5">→</span>
                       </a>
@@ -1200,7 +1266,7 @@ export default function Home() {
         {/* A timeline: a faint line, the bright one drawing itself over it as the page scrolls, and a dot
             per degree — green and pulsing for the one in progress */}
         <div ref={timelineRef} className="relative pl-8">
-          <span aria-hidden className="absolute left-3 top-0 bottom-0 w-px bg-white/10" />
+          <span aria-hidden className="absolute left-3 top-0 bottom-0 w-px bg-ink/10" />
           <motion.span
             aria-hidden
             style={{ scaleY: reduceMotion ? 1 : timelineLine }}
@@ -1219,7 +1285,7 @@ export default function Home() {
                   {!e.to && !reduceMotion && (
                     <span className="absolute inline-flex w-full h-full rounded-full bg-accent opacity-75 animate-ping" />
                   )}
-                  <span className={`relative inline-flex w-3 h-3 rounded-full ring-4 ring-black ${e.to ? "bg-white/70" : "bg-accent"}`} />
+                  <span className={`relative inline-flex w-3 h-3 rounded-full ring-4 ring-paper ${e.to ? "bg-ink/70" : "bg-accent"}`} />
                 </span>
                 <motion.div
                   whileHover={{ y: -4 }}
@@ -1249,7 +1315,7 @@ export default function Home() {
           viewport={reveal}
           className="flex flex-col items-center text-center"
         >
-          <motion.p variants={staggerItem} className="text-4xl sm:text-6xl font-bold tracking-tight text-white">
+          <motion.p variants={staggerItem} className="text-4xl sm:text-6xl font-bold tracking-tight text-ink">
             {t.contactHeadline}
             <span className="text-accent">.</span>
           </motion.p>
@@ -1261,9 +1327,9 @@ export default function Home() {
               href={`mailto:${links.email}`}
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.97 }}
-              className="inline-flex items-center gap-3 rounded-full bg-accent px-6 py-4 sm:px-8 sm:py-5 text-base sm:text-xl font-semibold text-black shadow-[0_0_48px_-12px_var(--accent)] transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="inline-flex items-center gap-3 rounded-full bg-accent px-6 py-4 sm:px-8 sm:py-5 text-base sm:text-xl font-semibold text-paper shadow-[0_0_48px_-12px_var(--accent)] transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
-              <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg aria-hidden className="w-[1.375rem] h-[1.375rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="5" width="18" height="14" rx="2" />
                 <path d="m3 7 9 6 9-6" />
               </svg>
@@ -1287,8 +1353,8 @@ export default function Home() {
             rel="noopener noreferrer"
             className={`${cardClass} flex items-center gap-4`}
           >
-            <span className="w-10 h-10 shrink-0 rounded-full bg-white flex items-center justify-center">
-              <Image src={asset("/linkedin2.png")} alt="" width={20} height={20} />
+            <span className="w-10 h-10 shrink-0 rounded-full bg-ink flex items-center justify-center">
+              <Image src={asset("/linkedin2.png")} alt="" width={20} height={20} className="w-5 h-5 light:invert light:mix-blend-screen" />
             </span>
             <div>
               <h3 className="font-semibold">LinkedIn</h3>
@@ -1303,8 +1369,8 @@ export default function Home() {
             rel="noopener noreferrer"
             className={`${cardClass} flex items-center gap-4`}
           >
-            <span className="w-10 h-10 shrink-0 rounded-full bg-white flex items-center justify-center">
-              <Image src={asset("/github.png")} alt="" width={20} height={20} className="invert" />
+            <span className="w-10 h-10 shrink-0 rounded-full bg-ink flex items-center justify-center">
+              <Image src={asset("/github.png")} alt="" width={20} height={20} className="w-5 h-5 invert light:invert-0" />
             </span>
             <div>
               <h3 className="font-semibold">GitHub</h3>
@@ -1316,13 +1382,13 @@ export default function Home() {
       </Section>
 
       {/* ---------- Footer ---------- */}
-      <footer className="w-full max-w-4xl z-10 border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-gray-400">
+      <footer className="w-full max-w-4xl z-10 border-t border-ink/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-gray-400">
         <p>
           © {new Date().getFullYear()} {t.name}. {t.rights}
         </p>
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" })}
-          className="hover:text-white transition-colors"
+          className="hover:text-ink transition-colors"
         >
           ↑ {t.backToTop}
         </button>

@@ -70,6 +70,10 @@ const person = {
 const noScriptStyle =
   '<style>[style*="opacity:0"]{opacity:1!important;transform:none!important;filter:none!important}</style>';
 
+// The light theme, if the visitor picked it last time: before the page is drawn, so it never opens dark and flips.
+// Kept in their browser only, no cookies
+const themeScript = 'try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch{}';
+
 export const viewport: Viewport = {
   themeColor: "#0a0a0a",
   colorScheme: "dark",
@@ -81,8 +85,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    // data-theme is there before React starts, and the built HTML doesn't have it
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <noscript dangerouslySetInnerHTML={{ __html: noScriptStyle }} />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>

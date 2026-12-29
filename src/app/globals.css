@@ -1,26 +1,63 @@
 @import "tailwindcss";
 
-/* The site is always dark (video background), so we don't switch on system theme. */
+/* light:… in a class: only in the light theme */
+@custom-variant light (&:where([data-theme="light"] *));
+
+/* Dark, and light when the visitor picks it (the ☀/☾ button puts data-theme on <html>). It doesn't follow the
+   system's theme: the dark one is the site's look. page.tsx writes its colors with two names, ink (text, lines)
+   and paper (what is under them), so a theme only says what they are. Tailwind's own white and black stay what
+   they say, for what is over a video. */
 :root {
   --background: #0a0a0a;
   --foreground: #ededed;
+  --ink: #fff;
+  --paper: #000;
   /* The one accent color, the green of "Open to junior roles" (Tailwind's emerald 400 and 300): links,
      underlines, the progress bar, highlights. Change it here to recolor the site */
   --accent: oklch(76.5% 0.177 163.223);
   --accent-soft: oklch(84.5% 0.143 164.978);
+  /* dqvouch's diagram: the model, the code and the person, in the colors dqvouch gives them */
+  --flow-model: #ab8dff;
+  --flow-code: #3fcbb5;
+  --flow-person: #f2a65e;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: #f6f8f7;
+  --foreground: #1c2321;
+  --ink: #0e1513;
+  --paper: #fff;
+  --accent: oklch(50.8% 0.118 165.612); /* emerald 700 and 800: the 400 can't be read on white */
+  --accent-soft: oklch(43.2% 0.095 166.913);
+  --flow-model: #6d43d9;
+  --flow-code: #0c7565;
+  --flow-person: #a0520e;
+  /* the same steps of gray and amber, dark on light */
+  --color-gray-100: #1f2937;
+  --color-gray-200: #2b3544;
+  --color-gray-300: #374151;
+  --color-gray-400: #4b5563;
+  --color-amber-200: #92400e;
+  --color-amber-300: #b45309;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
+/* Big screens: from 1920px wide everything grows with the window, up to 25% more at 2560px (a 27" 1440p monitor).
+   Tailwind measures in rem, so this one size carries the text, the spaces and the widths */
 html {
   scroll-behavior: smooth;
+  font-size: clamp(100%, 0.25rem + 0.625vw, 125%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -92,7 +129,7 @@ body {
   .spotlight::before {
     inset: 0;
     z-index: -1;
-    background: radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgb(255 255 255 / 0.07), transparent 45%);
+    background: radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), color-mix(in oklab, var(--ink) 7%, transparent), transparent 45%);
   }
 
   /* only the 1px border ring shows: the mask cuts out everything inside the padding */
@@ -167,5 +204,5 @@ body {
 
 ::selection {
   background: var(--accent);
-  color: #000;
+  color: var(--paper);
 }

@@ -36,6 +36,7 @@ export const text = {
     },
     switchLang: "PT",
     switchLangLabel: "Mudar para Português",
+    switchTheme: "Switch between light and dark",
     menu: "Open menu",
     closeMenu: "Close menu",
     name: "Flávio Silva",
@@ -83,6 +84,7 @@ export const text = {
       "The best way to reach me is by email — I usually reply within a day.",
     copy: "Copy",
     copied: "Copied!",
+    copyLink: "Copy the link to this project",
     rights: "All rights reserved.",
     backToTop: "Back to top",
     projects: {
@@ -100,7 +102,7 @@ export const text = {
           "Python, FastAPI and SQLite with a Vue 3 interface. Ships as a Windows installer, one-line installers for macOS and Linux, and an Android app that runs the same Python code on the phone — every release is installed and tested on an emulator and on Windows by GitHub Actions.",
         ],
       },
-      thesis: {
+      dqvouch: {
         title: "dqvouch · LLM Data Quality Tests · MSc Thesis",
         summary: "An open-source tool where an LLM proposes data quality tests and a person confirms them.",
         points: [
@@ -202,6 +204,7 @@ export const text = {
       contacts: "Contacto",
     },
     switchLang: "EN",
+    switchTheme: "Mudar entre claro e escuro",
     switchLangLabel: "Switch to English",
     menu: "Abrir menu",
     closeMenu: "Fechar menu",
@@ -250,6 +253,7 @@ export const text = {
       "A melhor forma de me contactar é por email — normalmente respondo em menos de um dia.",
     copy: "Copiar",
     copied: "Copiado!",
+    copyLink: "Copiar o link deste projeto",
     rights: "Todos os direitos reservados.",
     backToTop: "Voltar ao topo",
     projects: {
@@ -267,7 +271,7 @@ export const text = {
           "Python, FastAPI e SQLite com interface em Vue 3. Tem instalador para Windows, instaladores de uma linha para macOS e Linux e uma app Android que corre o mesmo código Python no telemóvel — cada versão é instalada e testada num emulador e em Windows pelo GitHub Actions.",
         ],
       },
-      thesis: {
+      dqvouch: {
         title: "dqvouch · Testes de Qualidade de Dados com LLMs · Tese de Mestrado",
         summary: "Uma ferramenta open source em que um LLM propõe testes de qualidade de dados e uma pessoa os confirma.",
         points: [
@@ -404,6 +408,7 @@ export type ProjectText = { title: string; summary: string; points: readonly str
 export type Flow = { who: readonly (readonly [string, string])[]; stages: readonly (readonly [string, string])[] };
 
 export type Project = {
+  // also the project's own address: …/#jobradar. Renaming one breaks the links already sent
   key: keyof (typeof text)["en"]["projects"];
   tags: readonly string[];
   github?: string;
@@ -433,7 +438,7 @@ export const projects: readonly Project[] = [
     ],
   },
   {
-    key: "thesis",
+    key: "dqvouch",
     tags: ["Python", "FastAPI", "Vue.js", "LLMs", "PostgreSQL", "ClickHouse"],
     github: links.dqvouch,
     demo: links.dqvouchDemo,
