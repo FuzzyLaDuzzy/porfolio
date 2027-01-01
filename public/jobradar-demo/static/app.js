@@ -506,6 +506,19 @@ const EN = {
   "{i} de {n}": "{i} of {n}",
   "Saltar": "Skip",
   "Desfazer": "Undo",
+  "Vaga aberta": "Open job",
+  "Porque descartaste esta vaga?": "Why did you discard this job?",
+  "Descartaste “{title}”. Porquê?": "You discarded “{title}”. Why?",
+  "Porquê?": "Why?",
+  "Anos a mais": "Too many years",
+  "Tipo de trabalho": "Kind of work",
+  "Salário": "Pay",
+  "Local": "Place",
+  "Anotado: {reason}.": "Noted: {reason}.",
+  "Outras novas que pedem {years}+ anos: {n}.": "Other new jobs asking for {years}+ years: {n}.",
+  "Outras novas da {company}: {n}.": "Other new jobs at {company}: {n}.",
+  "Cortar também os títulos com uma destas palavras? Entre parênteses, quantas outras novas a têm.": "Cut the titles with one of these words too? In brackets, how many other new jobs have it.",
+  "Esconder as que pedem {years}+ anos": "Hide the ones asking for {years}+ years",
   "No telemóvel, desliza a vaga: para a direita guarda, para a esquerda descarta.": "On a phone, swipe the job: right saves it, left discards it.",
   "Acabaste a triagem": "Triage done",
   "{saved} guardadas · {discarded} descartadas · {applied} candidaturas · {skipped} saltadas": "{saved} saved · {discarded} discarded · {applied} applied · {skipped} skipped",
@@ -848,6 +861,38 @@ const LEVELS = [
   { id: "senior", name: "Sénior" }, { id: "lead", name: "Liderança" },
 ];
 
+const WIDE = "(min-width: 1600px)"; // as in style.css
+
+// ✕ why a job was discarded (db.DISCARD_REASONS), in the order of the keys 1-5
+const REASONS = [["anos", "Anos a mais"], ["tipo", "Tipo de trabalho"], ["empresa", "Empresa"], ["salario", "Salário"], ["local", "Local"]];
+
+// a title's words, as the filters compare them: whole, without the ones that say nothing
+const EMPTY_WORDS = new Set(("the and for with of in at or to on it de da do das dos para com em e na no ou m/f mf hm sr jr outros outras").split(" "));
+function titleWords(title) {
+  return [...new Set((title || "").toLowerCase().split(/[^\p{L}\p{N}.#+]+/u))]
+    .filter((w) => w.length >= 2 && !EMPTY_WORDS.has(w) && !/^\d+$/.test(w));
+}
+
+// the filter a reason suggests, null when there's none (the AI reads the reason anyway). others: how many of your
+// other new jobs each choice takes. A word from a job you saved or applied to is never offered, nor a level or the place
+const LEVEL_WORDS = ["junior", "júnior", "trainee", "intern", "internship", "graduate", "estágio", "estagio", "estagiário"];
+function discardTip(job, reason, jobs) {
+  const others = (match) => jobs.filter((j) => j.uid !== job.uid && j.status === "nova" && j.active && match(j)).length;
+  const years = job.flags.years_required;
+  if (reason === "anos" && years >= 2) {
+    return { field: "max_years", years, words: [{ word: String(years - 1), others: others((j) => j.flags.years_required >= years) }] };
+  }
+  if (reason === "empresa") {
+    return { field: "exclude_companies", words: [{ word: job.company, others: others((j) => j.company === job.company) }] };
+  }
+  if (reason !== "tipo") return null;
+  const wanted = jobs.filter((j) => !["nova", "descartada"].includes(j.status)).flatMap((j) => titleWords(j.title));
+  const skip = new Set([...wanted, ...LEVEL_WORDS, ...titleWords(job.location)]);
+  const words = titleWords(job.title).filter((w) => !skip.has(w)).slice(0, 4)
+    .map((word) => ({ word, others: others((j) => titleWords(j.title).includes(word)) }));
+  return words.length ? { field: "exclude_title_keywords", words } : null;
+}
+
 function fileAsBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -971,6 +1016,7 @@ const CountUp = {
 const CONFETTI = ["#7fa8ff", "#ffd166", "#4fd8c4", "#ff8a80", "#6ddc8b", "#bba8ff"];
 function celebrate(x, y, kind = "burst") {
   if (motionOff()) return;
+  const zoom = pageZoom();
   const layer = document.createElement("div");
   layer.className = `confetti ${kind}`;
   layer.setAttribute("aria-hidden", "true");
@@ -979,12 +1025,12 @@ function celebrate(x, y, kind = "burst") {
     const p = document.createElement("i");
     const color = CONFETTI[i % CONFETTI.length];
     if (kind === "rain") {
-      p.style.cssText = `left:${Math.random() * 100}vw;--drift:${(Math.random() - 0.5) * 220}px;` +
+      p.style.cssText = `left:${Math.random() * 100}%;--drift:${(Math.random() - 0.5) * 220}px;` +
         `--spin:${(Math.random() - 0.5) * 1440}deg;--delay:${Math.random() * 0.9}s;--dur:${2 + Math.random() * 1.6}s;background:${color}`;
     } else {
       const angle = Math.random() * Math.PI * 2;
       const reach = (kind === "big" ? 70 : 34) + Math.random() * (kind === "big" ? 120 : 56);
-      p.style.cssText = `left:${x}px;top:${y}px;--dx:${Math.cos(angle) * reach}px;--dy:${Math.sin(angle) * reach - 24}px;` +
+      p.style.cssText = `left:${x / zoom}px;top:${y / zoom}px;--dx:${Math.cos(angle) * reach}px;--dy:${Math.sin(angle) * reach - 24}px;` +
         `--spin:${(Math.random() - 0.5) * 900}deg;--delay:${Math.random() * 0.08}s;background:${color}`;
     }
     if (i % 3 === 0) p.className = "round";
@@ -994,15 +1040,20 @@ function celebrate(x, y, kind = "burst") {
   setTimeout(() => layer.remove(), kind === "rain" ? 4800 : 1500);
 }
 
+// how much style.css enlarges the page on a big monitor: the mouse and getBoundingClientRect measure the screen,
+// and a size written in a style is enlarged with the rest
+const pageZoom = () => parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+
 // a ring that spreads from where a button was pressed
 function ripple(e) {
   const button = e.target.closest && e.target.closest(".btn, .bliss-job, .tabs button, .menu button");
   if (!button || button.disabled || motionOff()) return;
   const box = button.getBoundingClientRect();
-  const size = Math.max(box.width, box.height) * 2.2;
+  const zoom = pageZoom();
+  const size = (Math.max(box.width, box.height) * 2.2) / zoom;
   const wave = document.createElement("span");
   wave.className = "ripple";
-  wave.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - box.left - size / 2}px;top:${e.clientY - box.top - size / 2}px`;
+  wave.style.cssText = `width:${size}px;height:${size}px;left:${(e.clientX - box.left) / zoom - size / 2}px;top:${(e.clientY - box.top) / zoom - size / 2}px`;
   button.appendChild(wave);
   wave.addEventListener("animationend", () => wave.remove());
 }
@@ -1058,6 +1109,8 @@ createApp({
       lang: "pt",
       theme: savedTheme(),
       systemDark: window.matchMedia("(prefers-color-scheme: dark)").matches,
+      wide: window.matchMedia(WIDE).matches, // room for the list and the open job side by side
+      openUid: "", // the job open on the right: the one picked, or the first
       jobs: [],
       runs: [],
       sourcesOpen: false, // the sources' window
@@ -1134,6 +1187,7 @@ createApp({
       cvOver: false,
       toast: "",
       toastAction: null, // the Undo of the message on screen, when it has one
+      why: null, // the job just discarded, while the page asks why: { job, before, reason, tip }
       showWeak: false, // the new jobs with a low score (below scoring.WEAK), which wait behind a line
       showOld: false, // the new jobs seen more than OLD_DAYS ago, behind a line of their own
       // ⚡ triage: jobs one at a time; history: what was decided and the status before, for Undo; dx: how far a finger dragged the card
@@ -1279,6 +1333,9 @@ createApp({
       if (this.tab === "guardada") list.sort((a, b) => b.active - a.active); // the ones that closed go last
       return list;
     },
+    openJob() {
+      return (this.wide && (this.filtered.find((j) => j.uid === this.openUid) || this.filtered[0])) || null;
+    },
     cutReasons() {
       const counts = {};
       for (const c of this.cut) counts[c.category] = (counts[c.category] || 0) + 1;
@@ -1330,6 +1387,19 @@ createApp({
       return { top, none: this.runs.filter(quiet) };
     },
     // how many filters are on, for the "Filters · 2" button (the order isn't a filter)
+    reasons() {
+      return REASONS.map(([key, label]) => ({ key, label: this.t(label) }));
+    },
+    // after the answer: what a filter would do, next to its buttons
+    whyText() {
+      const { reason, tip, job } = this.why;
+      const noted = this.t("Anotado: {reason}.", { reason: this.reasons.find((r) => r.key === reason).label });
+      if (!tip) return noted;
+      const n = tip.words[0].others;
+      return noted + " " + (tip.field === "max_years" ? this.t("Outras novas que pedem {years}+ anos: {n}.", { years: tip.years, n })
+        : tip.field === "exclude_companies" ? this.t("Outras novas da {company}: {n}.", { company: job.company, n })
+        : this.t("Cortar também os títulos com uma destas palavras? Entre parênteses, quantas outras novas a têm."));
+    },
     activeFilters() {
       return [this.source, this.minScore, this.minSalary, this.showInactive].filter(Boolean).length;
     },
@@ -1409,6 +1479,9 @@ createApp({
     minSalary: "persist",
     cutReason() {
       this.cutLimit = 100;
+    },
+    "openJob.uid"() {
+      this.$nextTick(() => this.$refs.detail && (this.$refs.detail.scrollTop = 0));
     },
     // on a wide screen the list moves aside for the panel (style.css)
     "bliss.open"(open) {
@@ -1494,6 +1567,10 @@ createApp({
       this.updateInk();
     },
 
+    isOpen(job) {
+      return Boolean(this.openJob) && this.openJob.uid === job.uid;
+    },
+
     // a card glows for a moment when its status changes; how it leaves its tab says what happened
     flashCard(job, status) {
       job.leaving = ["descartada", "rejeitada"].includes(status) ? "discard" : status === "nova" ? "back" : "keep";
@@ -1519,8 +1596,8 @@ createApp({
       if (!document.startViewTransition || motionOff()) return this.setTheme(theme);
       const x = e && e.clientX ? e.clientX : innerWidth - 40;
       const y = e && e.clientY ? e.clientY : 40;
-      document.documentElement.style.setProperty("--reveal-x", x + "px");
-      document.documentElement.style.setProperty("--reveal-y", y + "px");
+      document.documentElement.style.setProperty("--reveal-x", x / pageZoom() + "px");
+      document.documentElement.style.setProperty("--reveal-y", y / pageZoom() + "px");
       document.documentElement.classList.add("theme-reveal");
       const done = document.startViewTransition(() => this.setTheme(theme));
       done.finished.finally(() => document.documentElement.classList.remove("theme-reveal"));
@@ -1612,6 +1689,7 @@ createApp({
         job.applied_at = saved.applied_at;
         job.saved_at = saved.saved_at;
         job.interviewed_at = saved.interviewed_at;
+        job.discard_reason = saved.discard_reason;
         if (next !== previous && !undo) this.cheer(job, next);
       } catch (e) {
         job.status = previous;
@@ -1619,12 +1697,83 @@ createApp({
       }
     },
 
+    // a status picked on a card. Discarded: the page asks why, and goes on if you don't say
+    async pickStatus(job, status) {
+      const before = job.status;
+      await this.setStatus(job, status);
+      if (status === "descartada" && job.status === status) this.askWhy(job, before);
+    },
+
+    askWhy(job, before) {
+      this.why = { job, before, reason: "", tip: null };
+      this.hideWhyLater();
+    },
+
+    // over the list it leaves by itself, but not from under the mouse or the keyboard; in the triage it waits
+    hideWhyLater() {
+      clearTimeout(this._whyTimer);
+      if (this.triage.open) return;
+      this._whyTimer = setTimeout(() => {
+        if (document.querySelector(".why:hover, .why:focus-within")) this.hideWhyLater();
+        else this.why = null;
+      }, 12000);
+    },
+
+    async saveReason(job, reason) {
+      try {
+        const saved = await this.api(`/api/jobs/${encodeURIComponent(job.uid)}`, { method: "PATCH", body: JSON.stringify({ reason }) });
+        job.discard_reason = saved.discard_reason;
+        return true;
+      } catch (e) {
+        this.showToast(this.t("Não foi possível guardar: {error}", { error: e.message }));
+      }
+    },
+
+    async answerWhy(reason) {
+      const { job } = this.why;
+      if (this.triage.open) this.$refs.triage.focus(); // the button pressed goes away: the keys go on working
+      if (!(await this.saveReason(job, reason)) || !this.why || this.why.job !== job) return;
+      const tip = reason === "empresa" && !this.canHide(job) ? null : discardTip(job, reason, this.jobs);
+      Object.assign(this.why, { reason, tip });
+      this.hideWhyLater();
+    },
+
+    whyButton(word) {
+      const { tip } = this.why;
+      return tip.field === "max_years" ? this.t("Esconder as que pedem {years}+ anos", { years: tip.years })
+        : tip.field === "exclude_companies" ? this.t("🚫 Não mostrar esta empresa") : `“${word.word}” (${word.others})`;
+    },
+
+    async applyWhy(word) {
+      const { tip, job } = this.why;
+      this.why = null;
+      if (this.triage.open) this.$refs.triage.focus();
+      if (tip.field === "exclude_companies") return this.hideCompany(job);
+      const change = (action, value) => this.api("/api/filters", {
+        method: "POST", body: JSON.stringify({ action, field: tip.field, word: String(value) }) });
+      try {
+        const done = await change("add", word);
+        this.showToast(this.t("Filtro mudado: vale a partir da próxima procura."),
+          done.changed ? () => change("remove", done.before ?? word) : null);
+      } catch (e) {
+        this.showToast(this.t("Não foi possível mudar o filtro: {error}", { error: e.message }));
+      }
+    },
+
+    undoWhy() {
+      const { job, before } = this.why;
+      this.why = null;
+      this.setStatus(job, before, true);
+    },
+
     openTriage(jobs) {
+      this.why = null;
       this.triage = { open: true, queue: [...jobs], index: 0, history: [], dir: "", dx: 0, startX: null };
       this.$nextTick(() => this.$refs.triage && this.$refs.triage.focus());
     },
 
     closeTriage(tab) {
+      this.why = null;
       this.triage.open = false;
       if (tab) this.tab = tab;
     },
@@ -1639,7 +1788,7 @@ createApp({
       const before = job.status;
       tr.history.push({ job, status, before });
       tr.index++;
-      if (status && status !== before) this.setStatus(job, status); // keeping a saved job changes nothing
+      if (status && status !== before) this.pickStatus(job, status); // keeping a saved job changes nothing
       // the last one: a burst for a finished triage
       if (tr.index >= tr.queue.length) setTimeout(() => celebrate(innerWidth / 2, innerHeight / 2.4, "big"), 250);
     },
@@ -1648,6 +1797,7 @@ createApp({
       const tr = this.triage;
       const last = tr.history.pop();
       if (!last) return;
+      this.why = null;
       if (last.status !== last.before && last.job.status === last.status) this.setStatus(last.job, last.before, true);
       tr.dir = "back";
       tr.index--;
@@ -1676,7 +1826,8 @@ createApp({
         o: () => this.triageJob && window.open(this.triageJob.url, "_blank", "noopener"),
         Escape: () => this.closeTriage(),
       };
-      const action = keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      const reason = this.why && !this.why.reason && REASONS[e.key - 1]; // 1-5: why the last one was discarded
+      const action = reason ? () => this.answerWhy(reason[0]) : keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
       if (!action) return;
       e.preventDefault();
       action();
@@ -1853,9 +2004,7 @@ createApp({
         };
       }
       if (c.kind === "fora da área") {
-        const skip = new Set(["the", "and", "for", "with", "de", "da", "do", "das", "dos", "para", "com", "em", "e", "m/f"]);
-        const words = [...new Set(c.title.toLowerCase().split(/[^\p{L}\p{N}.#+]+/u))]
-          .filter((w) => w.length >= 3 && !skip.has(w) && !/^\d+$/.test(w)).slice(0, 4);
+        const words = titleWords(c.title).filter((w) => w.length >= 3).slice(0, 4);
         return words.length ? {
           text: this.t("O título não tem nenhuma das tuas palavras de área. Acrescentar uma?"),
           action: "add", field: "title_keywords", words, button: (w) => "＋ " + w,
@@ -3092,6 +3241,7 @@ createApp({
       this.tab = this.tabOf(job);
       if (this.hidden(job)) this[job.weak ? "showWeak" : "showOld"] = true;
       job.descOpen = true;
+      this.openUid = job.uid;
       // a new tab animates its list in, and the old tab's copy of the card stays until it has faded out
       setTimeout(() => {
         const card = document.getElementById("job-" + job.uid);
@@ -3192,6 +3342,14 @@ createApp({
       if (e.key !== "Escape") return;
       this.menuOpen = false;
       if (this.bliss.open && !this.anyModal) this.closeBliss();
+    });
+    const wide = window.matchMedia(WIDE);
+    wide.addEventListener("change", () => (this.wide = wide.matches));
+    // the open job left the list (you decided on it): the one that took its place opens; in another tab, the first
+    this.$watch(() => [this.filtered, this.tab], ([now, tab], [before, was]) => {
+      if (now.some((j) => j.uid === this.openUid)) return;
+      const at = tab === was ? before.findIndex((j) => j.uid === this.openUid) : 0;
+      this.openUid = (now[Math.min(Math.max(at, 0), now.length - 1)] || { uid: "" }).uid;
     });
     // motion: a ripple where a button is pressed; the tab line follows the tabs' sizes; a shadow once scrolled
     document.addEventListener("pointerdown", ripple, { passive: true });
